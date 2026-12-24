@@ -1,0 +1,11 @@
+/bin/
+.env
+.DS_Store
+
+web/node_modules/
+web/dist/*
+!web/dist/.gitkeep
+web/*.tsbuildinfo
+web/node_modules/.tmp/
+/data/
+assets/src/shot.png
