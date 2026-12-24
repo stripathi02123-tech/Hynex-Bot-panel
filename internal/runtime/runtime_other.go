@@ -7,13 +7,13 @@ import (
 	"errors"
 	"time"
 
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 // The agent runs bots on Linux only (loop mounts, iptables, cgroup v2). These stubs keep the
 // module building elsewhere, e.g. on a developer's Mac.
 
-var errNotLinux = errors.New("mechon-agent runs on Linux only")
+var errNotLinux = errors.New("hynexcloud-agent runs on Linux only")
 
 type Docker struct{}
 

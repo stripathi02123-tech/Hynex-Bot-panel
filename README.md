@@ -1,35 +1,35 @@
-# Hynex-Bot-panel
+# Hynexcloud Bot Panel
 
-This repository contains [Mechon](https://github.com/jub0t/Mechon), a self-hosted Discord bot hosting panel, imported from the upstream project under its [MIT license](LICENSE). The original documentation follows.
+A self-hosted Discord bot hosting panel, based on [Mechon](https://github.com/jub0t/Mechon) and maintained under its [MIT license](LICENSE).
 
 <div align="center">
 <table width="100%">
   <tr>
     <td align="left" width="120">
-      <img src="assets/mechon-mark.svg" alt="Mechon" width="100" />
+      <img src="assets/hynexcloud-mark.svg" alt="Hynexcloud Bot Panel" width="100" />
     </td>
     <td>
-      <h1>Mechon</h1>
+      <h1>Hynexcloud Bot Panel</h1>
       <h3>Start your own bot hosting company. A self-hosted panel that runs every Discord bot in its own sandbox.</h3>
     </td>
   </tr>
 </table>
 
-<img src="assets/screens/overview.png" alt="The Mechon dashboard: bots by state, memory in use, deploys and node capacity" width="100%" />
+<img src="assets/screens/overview.png" alt="The Hynexcloud Bot Panel dashboard: bots by state, memory in use, deploys and node capacity" width="100%" />
 
 <p align="center">
   <img src="https://img.shields.io/badge/Status-Preview-F59E0B?style=flat-square&labelColor=212123" alt="Status: preview" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-8B4FE8?style=flat-square&labelColor=212123" alt="License: MIT" /></a>
-  <img src="https://img.shields.io/badge/Built%20with-Go-8B4FE8?style=flat-square&logo=go&logoColor=F8F8F8&labelColor=212123" alt="Built with Go" />
-  <img src="https://img.shields.io/badge/Runs%20on-Linux-8B4FE8?style=flat-square&logo=linux&logoColor=F8F8F8&labelColor=212123" alt="Runs on Linux" />
-  <a href="https://github.com/jub0t/mechon/stargazers"><img src="https://img.shields.io/github/stars/jub0t/mechon?style=flat-square&logo=github&logoColor=F8F8F8&label=Stars&labelColor=212123&color=8B4FE8" alt="GitHub stars" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563EB?style=flat-square&labelColor=212123" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/Built%20with-Go-2563EB?style=flat-square&logo=go&logoColor=F8F8F8&labelColor=212123" alt="Built with Go" />
+  <img src="https://img.shields.io/badge/Runs%20on-Linux-2563EB?style=flat-square&logo=linux&logoColor=F8F8F8&labelColor=212123" alt="Runs on Linux" />
+  <a href="https://github.com/stripathi02123-tech/Hynex-Bot-panel/stargazers"><img src="https://img.shields.io/github/stars/stripathi02123-tech/Hynex-Bot-panel?style=flat-square&logo=github&logoColor=F8F8F8&label=Stars&labelColor=212123&color=2563EB" alt="GitHub stars" /></a>
 </p>
 
 </div>
 
 ## About
 
-Mechon is Pterodactyl for bots. Install it on your servers, define the plans you sell, and your customers get a clean panel to deploy their bots, watch the logs and hit restart. You keep the servers, the customers and the money.
+Hynexcloud Bot Panel is Pterodactyl for bots. Install it on your servers, define the plans you sell, and your customers get a clean panel to deploy their bots, watch the logs and hit restart. You keep the servers, the customers and the money.
 
 Every bot runs in its own locked-down container as its own Linux user, with memory, CPU, process and disk limits the kernel enforces. One customer's bot cannot read another's token, touch their files or starve their neighbours.
 
@@ -43,6 +43,8 @@ Every bot runs in its own locked-down container as its own Linux user, with memo
 - 📦 **Two binaries.** The panel with Postgres, and one agent per server next to Docker. Nodes dial out, so no ports to open.
 
 ## Screenshots
+
+The screenshots show illustrative demo data.
 
 <table>
   <tr>
@@ -72,25 +74,27 @@ A server pays for itself at about 26 Standard customers. Taxes, payment fees and
 Running it on a server: follow the [install guide](docs/install.md). Trying it locally needs Go, Node with pnpm, and Postgres:
 
 ```bash
-git clone https://github.com/jub0t/mechon && cd mechon
-createdb mechon_dev && make web && make seed   # admin@mechon.test / dev-password-123
+git clone https://github.com/stripathi02123-tech/Hynex-Bot-panel.git && cd Hynex-Bot-panel
+createdb hynexcloud_dev && make web && make seed   # admin@hynexcloud.test / dev-password-123
 make run                                       # then open http://localhost:8080
 ```
 
+If Postgres is remote or uses a different local role, set `DATABASE_URL` to your connection URL when running `make seed` or `make run`.
+
 > [!WARNING]
-> Mechon is in **preview**. Every [milestone](docs/spec-v0.md#11-build-order) is built and tested end to end, including a suite of isolation attacks that must all fail, but it has not run in production yet. Next up: a CLI, AI agent templates and the first release.
+> Hynexcloud Bot Panel is in **preview**. The upstream [milestones](docs/spec-v0.md#11-build-order) include end-to-end and isolation tests; this fork has not run in production yet. Next up: a CLI, AI agent templates and the first release.
 
 ## Contributing
 
-Run a bot host, or want to? [Open an issue](https://github.com/jub0t/mechon/issues) with what your panel does badly today. Want to write code? The [spec](docs/spec-v0.md) and the [decision log](docs/decisions.md) explain what is being built and why.
+Run a bot host, or want to? [Open an issue](https://github.com/stripathi02123-tech/Hynex-Bot-panel/issues) with what your panel does badly today. Want to write code? The [spec](docs/spec-v0.md) and the [decision log](docs/decisions.md) explain what is being built and why.
 
 ## Star History
 
-<a href="https://www.star-history.com/#jub0t/mechon&Date">
+<a href="https://www.star-history.com/#stripathi02123-tech/Hynex-Bot-panel&Date">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=jub0t/mechon&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=jub0t/mechon&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=jub0t/mechon&type=Date" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=stripathi02123-tech/Hynex-Bot-panel&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=stripathi02123-tech/Hynex-Bot-panel&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=stripathi02123-tech/Hynex-Bot-panel&type=Date" />
  </picture>
 </a>
 

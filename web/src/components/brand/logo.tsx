@@ -1,22 +1,26 @@
+import { BRAND_NAME } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
-/** Three slats in a rounded tile: bots standing in their own lanes. */
+/** A cloud with an H at its core: a home for always-on bots. */
 export function Mark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={cn('size-8 shrink-0', className)} aria-hidden>
       <rect width="32" height="32" rx="9" className="fill-brand" />
-      <rect x="7" y="9" width="4.5" height="14" rx="2.25" fill="white" />
-      <rect x="13.75" y="13" width="4.5" height="10" rx="2.25" fill="white" opacity=".7" />
-      <rect x="20.5" y="9" width="4.5" height="14" rx="2.25" fill="white" />
+      <path d="M9 22.5a4.5 4.5 0 0 1-.2-9A7.3 7.3 0 0 1 22.5 12a5.3 5.3 0 0 1 .5 10.5H9Z" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12.5 21v-5m7 5v-5m-7 2.5h7" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   )
 }
 
-export function Logo({ className }: { className?: string }) {
+export function Logo({ className, name = BRAND_NAME }: { className?: string; name?: string }) {
+  const standard = name === BRAND_NAME
   return (
-    <span className={cn('inline-flex items-center gap-2.5', className)}>
-      <Mark className="size-7" />
-      <span className="font-display text-[19px] font-bold tracking-[-0.02em]">Mechon</span>
+    <span className={cn('inline-flex min-w-0 items-center gap-2.5', className)}>
+      <Mark className="size-8 sm:size-9" />
+      <span className="min-w-0 leading-none">
+        <span className="block truncate font-display text-[15px] font-bold tracking-[-0.035em] sm:text-[17px]">{standard ? 'Hynexcloud' : name}</span>
+        {standard && <span className="mt-1 block text-[9px] font-semibold tracking-[0.17em] text-muted-foreground uppercase sm:text-[10px]">Bot Panel</span>}
+      </span>
     </span>
   )
 }

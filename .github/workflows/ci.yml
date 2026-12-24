@@ -21,18 +21,18 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: mechon
-          POSTGRES_PASSWORD: mechon
-          POSTGRES_DB: mechon_test
+          POSTGRES_USER: hynexcloud
+          POSTGRES_PASSWORD: hynexcloud
+          POSTGRES_DB: hynexcloud_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U mechon"
+          --health-cmd "pg_isready -U hynexcloud"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      MECHON_TEST_DATABASE_URL: postgres://mechon:mechon@localhost:5432/mechon_test?sslmode=disable
+      HYNEXCLOUD_TEST_DATABASE_URL: postgres://hynexcloud:hynexcloud@localhost:5432/hynexcloud_test?sslmode=disable
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -67,6 +67,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - run: pnpm test
       - run: pnpm exec tsc -b
       - run: pnpm build
 
@@ -81,11 +82,11 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Build mechon-agent and mechon
+      - name: Build hynexcloud-agent and hynexcloud
         env:
           CGO_ENABLED: "0"
           GOOS: linux
           GOARCH: ${{ matrix.arch }}
         run: |
-          go build -trimpath -o /dev/null ./cmd/mechon-agent
-          go build -trimpath -o /dev/null ./cmd/mechon
+          go build -trimpath -o /dev/null ./cmd/hynexcloud-agent
+          go build -trimpath -o /dev/null ./cmd/hynexcloud

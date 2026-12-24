@@ -8,26 +8,25 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/jub0t/mechon/internal/auth"
-	"github.com/jub0t/mechon/internal/config"
-	"github.com/jub0t/mechon/internal/db"
-	"github.com/jub0t/mechon/internal/secrets"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/auth"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/config"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/secrets"
 )
 
-// Integration tests run against a real Postgres. Point MECHON_TEST_DATABASE_URL at a throwaway
+// Integration tests run against a real Postgres. Point HYNEXCLOUD_TEST_DATABASE_URL at a throwaway
 // database; its public schema is wiped on every run.
 func testServer(t *testing.T) (*httptest.Server, *db.Queries) {
 	t.Helper()
-	dsn := os.Getenv("MECHON_TEST_DATABASE_URL")
+	dsn := config.Env("TEST_DATABASE_URL", "")
 	if dsn == "" {
-		t.Skip("MECHON_TEST_DATABASE_URL not set")
+		t.Skip("HYNEXCLOUD_TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, dsn)
@@ -43,7 +42,7 @@ func testServer(t *testing.T) (*httptest.Server, *db.Queries) {
 	}
 
 	web := fstest.MapFS{
-		"index.html":    {Data: []byte("<!doctype html><title>Mechon</title>")},
+		"index.html":    {Data: []byte("<!doctype html><title>Hynexcloud Bot Panel</title>")},
 		"assets/app.js": {Data: []byte("console.log(1)")},
 	}
 	var ts *httptest.Server
@@ -163,6 +162,30 @@ func TestSessionCookieIsHardened(t *testing.T) {
 	}
 }
 
+func TestLegacySessionCookieMigrates(t *testing.T) {
+	ts, q := testServer(t)
+	createUser(t, q, "a@example.com", "a-long-password", db.UserRoleUser)
+	c := newClient(t)
+	mustDo(t, c, ts, 200, "POST", "/api/v1/auth/login", `{"email":"a@example.com","password":"a-long-password"}`)
+	u, _ := url.Parse(ts.URL)
+	cookies := c.Jar.Cookies(u)
+	if len(cookies) != 1 || cookies[0].Name != sessionCookie {
+		t.Fatalf("unexpected new cookies: %v", cookies)
+	}
+	c.Jar.SetCookies(u, []*http.Cookie{{Name: sessionCookie, Path: "/", MaxAge: -1}, {Name: legacySessionCookie, Value: cookies[0].Value, Path: "/"}})
+	mustDo(t, c, ts, 200, "GET", "/api/v1/me", "")
+	for _, cookie := range c.Jar.Cookies(u) {
+		if cookie.Name == sessionCookie && cookie.Value != "" {
+			mustDo(t, c, ts, 204, "POST", "/api/v1/auth/logout", "")
+			if got := c.Jar.Cookies(u); len(got) != 0 {
+				t.Fatalf("cookies remain after logout: %v", got)
+			}
+			return
+		}
+	}
+	t.Fatal("legacy session did not set a branded cookie")
+}
+
 func TestCrossSiteWritesAreRejected(t *testing.T) {
 	ts, q := testServer(t)
 	createUser(t, q, "a@example.com", "a-long-password", db.UserRoleUser)
@@ -200,7 +223,7 @@ func TestSuspendedUserIsSignedOut(t *testing.T) {
 	if code, _ := do(t, c, ts, "POST", "/api/v1/auth/login", `{"email":"a@example.com","password":"a-long-password"}`); code != 200 {
 		t.Fatal("login failed")
 	}
-	pool, _ := pgxpool.New(context.Background(), os.Getenv("MECHON_TEST_DATABASE_URL"))
+	pool, _ := pgxpool.New(context.Background(), config.Env("TEST_DATABASE_URL", ""))
 	defer pool.Close()
 	if _, err := pool.Exec(context.Background(), "UPDATE users SET suspended_at = now() WHERE id = $1", u.ID); err != nil {
 		t.Fatal(err)

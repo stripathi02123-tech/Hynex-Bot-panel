@@ -20,7 +20,7 @@ func TestGitURLValidation(t *testing.T) {
 			t.Errorf("accepted %q", u)
 		}
 	}
-	if _, err := parseGitURL(" https://github.com/jub0t/mechon.git "); err != nil {
+	if _, err := parseGitURL(" https://github.com/stripathi02123-tech/Hynex-Bot-panel.git "); err != nil {
 		t.Errorf("rejected a normal URL: %v", err)
 	}
 	for _, r := range []string{"main", "release/v1.2", "v0.1.0"} {
@@ -49,8 +49,8 @@ func TestGitCloneRefusesInternalAddresses(t *testing.T) {
 }
 
 func TestGitCloneRealRepository(t *testing.T) {
-	if os.Getenv("MECHON_TEST_NETWORK") == "" {
-		t.Skip("set MECHON_TEST_NETWORK=1 to clone from GitHub")
+	if os.Getenv("HYNEXCLOUD_TEST_NETWORK") == "" && os.Getenv("MECHON_TEST_NETWORK") == "" {
+		t.Skip("set HYNEXCLOUD_TEST_NETWORK=1 to clone from GitHub")
 	}
 	dir := t.TempDir()
 	art, src, err := cloneToArtifact(context.Background(), dir, "https://github.com/octocat/Hello-World.git", "", "", 16<<20)

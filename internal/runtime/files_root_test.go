@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 // These run anywhere (no root, no volume): the file operations against an os.Root on a temp

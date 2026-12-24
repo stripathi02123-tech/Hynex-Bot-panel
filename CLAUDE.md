@@ -1,8 +1,8 @@
-# Mechon: project context
+# Hynexcloud Bot Panel: project context
 
-This is a greenfield rewrite. The old Rust code was deliberately deleted, so don't restore it or take it as a reference. Nothing from the old codebase constrains this one. Only the GitHub repo (280★, 40 forks) is being kept.
+Hynexcloud Bot Panel is based on the MIT-licensed [Mechon project](https://github.com/jub0t/Mechon). The original project was a greenfield rewrite; the old Rust code was deliberately deleted and is not a reference for this codebase.
 
-Full research and decision log: `/Users/macbook/GitHub/PlotTwist/04-mechon/README.md` and `/Users/macbook/GitHub/PlotTwist/04-mechon/research/market-2026.md`. Read them for the background.
+The design and product decisions are tracked in this repository under `docs/`.
 
 ## Working rules (founder)
 
@@ -14,9 +14,9 @@ Full research and decision log: `/Users/macbook/GitHub/PlotTwist/04-mechon/READM
 
 A **self-hosted, multi-tenant bot hosting panel that hosting startups install on their servers to rent out bot hosting**. Think Pterodactyl, but purpose-built for bots. It starts with Discord bots and later covers other always-on workloads (Telegram/Slack bots, AI agents such as OpenClaw).
 
-- **Buyer:** a hosting startup or operator (B2B). It installs Mechon, defines plans, onboards customers and sells hosting.
+- **Buyer:** a hosting startup or operator (B2B). It installs Hynexcloud Bot Panel, defines plans, onboards customers and sells hosting.
 - **End user:** a bot developer. They deploy a bot, see logs and metrics, and start, stop or restart it.
-- **Market:** about 12M active Discord bots and about 680k bot developers each month [unverified]. bot-hosting.net alone claims 500k+ devs. No serious open-source panel dedicated to bots exists (old Mechon was #1 at 280★). Pterodactyl (9.3k★) is built for game servers, and Coolify/Dokploy target HTTP apps with no quotas or resale. OpenClaw (391k★) created an agent-hosting boom, which is the second act.
+- **Market:** about 12M active Discord bots and about 680k bot developers each month [unverified]. bot-hosting.net alone claims 500k+ devs. The upstream project was an open-source panel dedicated to bots. Pterodactyl is built for game servers, and Coolify/Dokploy target HTTP apps with no quotas or resale. OpenClaw created an agent-hosting boom, which is the second act.
 
 ## v0 requirements
 
@@ -57,4 +57,4 @@ A **self-hosted, multi-tenant bot hosting panel that hosting startups install on
 - **Spec (approved):** `docs/spec-v0.md`. Build from it, in its milestone order.
 - **Decision log:** `docs/decisions.md`.
 - **Status (2026-10-04):** all v0 milestones are built and tested end to end; not yet run in production or released. Next: CLI, agent templates, gVisor tested on real hosts, first tagged release.
-- **Dev loop:** `make seed` (admin@mechon.test / dev-password-123), `make dev-panel`, `make dev-web`; the agent runs in the Colima VM (see docs/install.md and the README).
+- **Dev loop:** `make seed` (admin@hynexcloud.test / dev-password-123), `make dev-panel`, `make dev-web`; the agent runs in the Colima VM (see docs/install.md and the README).

@@ -1,46 +1,39 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource-variable/geist-mono";
-@import "@fontsource-variable/bricolage-grotesque/standard.css";
 
 /* Theme is a `dark` class on <html>, set before paint by /theme.js. Dark is the default. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ---------- Tokens ----------
-   Same palette as offerwall-site: near-black and warm white, one violet brand accent, orange as the
-   secondary tone, muted red for danger. No gradients. shadcn's variable names are mapped onto it so
-   every shadcn component inherits the look. Note shadcn's --accent is a quiet hover fill, not the
-   brand colour; the violet is --brand. */
+/* ---------- Tokens: Hynexcloud navy, blue and orange ---------- */
 
 :root {
-  --background: oklch(0.98 0.008 90);
-  --surface: oklch(1 0 0);
-  --surface-2: oklch(0.94 0.01 90);
-  --foreground: oklch(0.17 0.005 285);
-  --muted-foreground: oklch(0.45 0.008 285);
-  --faint-foreground: oklch(0.62 0.006 285);
-  --border: oklch(0.17 0.005 285 / 0.12);
+  --background: #f4f7fc;
+  --surface: #ffffff;
+  --surface-2: #eaf0f9;
+  --foreground: #14213a;
+  --muted-foreground: #425675;
+  --faint-foreground: #526582;
+  --border: #d9e3f1;
 
-  --brand: oklch(0.55 0.23 300);
-  --brand-foreground: oklch(1 0 0);
-  --brand-soft: oklch(0.55 0.23 300 / 0.1);
-  --brand-text: oklch(0.48 0.22 300);
+  --brand: #1d4ed8;
+  --brand-foreground: #ffffff;
+  --brand-soft: #e6efff;
+  --brand-text: #1d4ed8;
 
-  --orange: oklch(0.78 0.16 60);
-  --orange-soft: oklch(0.94 0.05 70);
-  --orange-text: oklch(0.52 0.15 55);
+  --orange: #ea580c;
+  --orange-soft: #ffedd5;
+  --orange-text: #9a3412;
 
-  --success: oklch(0.6 0.15 155);
-  --success-soft: oklch(0.6 0.15 155 / 0.12);
-  --danger: oklch(0.56 0.2 25);
-  --danger-soft: oklch(0.94 0.04 25);
+  --success: #047857;
+  --success-soft: #d1fae5;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
 
-  /* Chart series, fixed order. Validated as a CVD-safe pair against each surface
-     (dataviz validate_palette: light ΔE 27.7 protan, dark ΔE 25.8). */
-  --chart-1: oklch(0.55 0.23 300);
-  --chart-2: oklch(0.56 0.2 25);
-  --chart-grid: oklch(0.17 0.005 285 / 0.08);
+  --chart-1: #2563eb;
+  --chart-2: #ea580c;
+  --chart-grid: #e2e8f0;
 
   /* shadcn mapping */
   --card: var(--surface);
@@ -55,7 +48,7 @@
   --accent: var(--surface-2);
   --accent-foreground: var(--foreground);
   --destructive: var(--danger);
-  --input: oklch(0.17 0.005 285 / 0.16);
+  --input: #c3d1e6;
   --ring: var(--brand);
   --radius: 0.875rem;
 
@@ -63,34 +56,33 @@
 }
 
 .dark {
-  --background: oklch(0.13 0.004 285);
-  --surface: oklch(0.17 0.004 285);
-  --surface-2: oklch(0.22 0.004 285);
-  --foreground: oklch(0.97 0.008 90);
-  --muted-foreground: oklch(0.74 0.008 285);
-  --faint-foreground: oklch(0.54 0.008 285);
-  --border: oklch(1 0 0 / 0.1);
+  --background: #0b1220;
+  --surface: #111c30;
+  --surface-2: #1a2942;
+  --foreground: #f5f8ff;
+  --muted-foreground: #a9b9d3;
+  --faint-foreground: #879bbd;
+  --border: #263854;
 
-  --brand: oklch(0.62 0.22 300);
-  --brand-foreground: oklch(1 0 0);
-  --brand-soft: oklch(0.62 0.22 300 / 0.16);
-  --brand-text: oklch(0.8 0.12 300);
+  --brand: #2563eb;
+  --brand-foreground: #ffffff;
+  --brand-soft: #1d365f;
+  --brand-text: #93b8ff;
 
-  --orange: oklch(0.8 0.16 60);
-  --orange-soft: oklch(0.8 0.16 60 / 0.16);
-  --orange-text: oklch(0.86 0.12 70);
+  --orange: #fb923c;
+  --orange-soft: #482814;
+  --orange-text: #fdba74;
 
-  --success: oklch(0.74 0.15 155);
-  --success-soft: oklch(0.74 0.15 155 / 0.14);
-  --danger: oklch(0.74 0.17 25);
-  --danger-soft: oklch(0.74 0.17 25 / 0.16);
+  --success: #34d399;
+  --success-soft: #163e36;
+  --danger: #f87171;
+  --danger-soft: #49252e;
 
-  /* Re-stepped for the dark surface, not flipped: the red drops into the dark lightness band. */
-  --chart-1: oklch(0.62 0.22 300);
-  --chart-2: oklch(0.65 0.19 25);
-  --chart-grid: oklch(1 0 0 / 0.07);
+  --chart-1: #60a5fa;
+  --chart-2: #fb923c;
+  --chart-grid: #263854;
 
-  --input: oklch(1 0 0 / 0.14);
+  --input: #365071;
 
   color-scheme: dark;
 }
@@ -136,9 +128,9 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 6px);
 
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
-  --font-display: "Bricolage Grotesque Variable", "Geist Variable", ui-sans-serif, sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
 
   --animate-pulse-dot: pulse-dot 1.8s ease-in-out infinite;
 }
@@ -182,6 +174,10 @@
 
   p { text-wrap: pretty; }
   h1, h2, h3 { text-wrap: balance; }
+  a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--brand-text);
+    outline-offset: 3px;
+  }
 }
 
 /* ---------- Utilities ---------- */
@@ -191,7 +187,7 @@
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 0.96;
-  font-variation-settings: "opsz" 96, "wdth" 100;
+  font-variation-settings: normal;
 }
 
 @utility text-title {
@@ -199,7 +195,7 @@
   font-weight: 650;
   letter-spacing: -0.022em;
   line-height: 1.02;
-  font-variation-settings: "opsz" 48, "wdth" 100;
+  font-variation-settings: normal;
 }
 
 /* Frosted pane: heavy blur and saturation, a faint inner ring, a specular top edge, soft lift. */

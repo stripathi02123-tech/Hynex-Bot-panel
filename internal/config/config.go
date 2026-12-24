@@ -5,40 +5,40 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"os"
 	"strings"
 )
 
 type Panel struct {
-	Listen      string   // MECHON_LISTEN, default ":8080"
-	DatabaseURL string   // MECHON_DATABASE_URL, required
-	PublicURL   *url.URL // MECHON_PUBLIC_URL, required: where browsers reach the panel
-	TrustProxy  bool     // MECHON_TRUST_PROXY: take the client IP from X-Forwarded-For
-	SecretKey   string   // MECHON_SECRET_KEY, required: encrypts bot secrets at rest
-	DataDir     string   // MECHON_DATA_DIR, default "./data": uploaded artifacts live here
+	Listen      string   // HYNEXCLOUD_LISTEN, default ":8080"
+	DatabaseURL string   // HYNEXCLOUD_DATABASE_URL, required
+	PublicURL   *url.URL // HYNEXCLOUD_PUBLIC_URL, required: where browsers reach the panel
+	TrustProxy  bool     // HYNEXCLOUD_TRUST_PROXY: take the client IP from X-Forwarded-For
+	SecretKey   string   // HYNEXCLOUD_SECRET_KEY, required: encrypts bot secrets at rest
+	DataDir     string   // HYNEXCLOUD_DATA_DIR, default "./data": uploaded artifacts live here
 }
 
 func LoadPanel() (Panel, error) {
 	c := Panel{
-		Listen:      env("MECHON_LISTEN", ":8080"),
-		DatabaseURL: os.Getenv("MECHON_DATABASE_URL"),
-		TrustProxy:  env("MECHON_TRUST_PROXY", "false") == "true",
-		SecretKey:   os.Getenv("MECHON_SECRET_KEY"),
-		DataDir:     env("MECHON_DATA_DIR", "./data"),
+		Listen:      Env("LISTEN", ":8080"),
+		DatabaseURL: Env("DATABASE_URL", ""),
+		TrustProxy:  envBool("TRUST_PROXY"),
+		SecretKey:   Env("SECRET_KEY", ""),
+		DataDir:     Env("DATA_DIR", "./data"),
 	}
 	var errs []error
 	if c.DatabaseURL == "" {
-		errs = append(errs, errors.New("MECHON_DATABASE_URL is required"))
+		errs = append(errs, errors.New("HYNEXCLOUD_DATABASE_URL is required"))
 	}
 	if c.SecretKey == "" {
-		errs = append(errs, errors.New("MECHON_SECRET_KEY is required (generate one with `mechon keygen`)"))
+		errs = append(errs, errors.New("HYNEXCLOUD_SECRET_KEY is required (generate one with `hynexcloud keygen`)"))
 	}
-	raw := os.Getenv("MECHON_PUBLIC_URL")
+	raw := strings.TrimSpace(Env("PUBLIC_URL", ""))
 	if raw == "" {
-		errs = append(errs, errors.New("MECHON_PUBLIC_URL is required (e.g. https://panel.example.com)"))
-	} else if u, err := url.Parse(strings.TrimRight(raw, "/")); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		errs = append(errs, fmt.Errorf("MECHON_PUBLIC_URL %q is not an http(s) URL", raw))
+		errs = append(errs, errors.New("HYNEXCLOUD_PUBLIC_URL is required (e.g. https://panel.example.com)"))
+	} else if u, err := url.Parse(raw); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(raw, "#") {
+		errs = append(errs, fmt.Errorf("HYNEXCLOUD_PUBLIC_URL %q must be an http(s) origin without credentials, a path, query or fragment", raw))
 	} else {
+		u.Path = ""
 		c.PublicURL = u
 	}
 	return c, errors.Join(errs...)
@@ -49,10 +49,3 @@ func (c Panel) Origin() string { return c.PublicURL.Scheme + "://" + c.PublicURL
 
 // SecureCookies is on whenever the panel is served over HTTPS.
 func (c Panel) SecureCookies() bool { return c.PublicURL.Scheme == "https" }
-
-func env(key, def string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return def
-}

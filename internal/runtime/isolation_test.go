@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 // TestIsolation attacks one bot from inside another. Every attack must fail, and each network

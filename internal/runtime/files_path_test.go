@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 func TestSplitFilesPath(t *testing.T) {

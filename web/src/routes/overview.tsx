@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Check, ChevronDown, Layers, Rocket, Server, ShieldCheck, Users } from 'lucide-react'
+import { ArrowRight, Bot, Check, ChevronDown, Layers, Rocket, Server, ShieldCheck, Users } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -7,9 +7,10 @@ import { type DayColumn, DayColumns, StackedBar } from '@/components/data/bars'
 import { Meter } from '@/components/data/meter'
 import { Segmented, Stat } from '@/components/data/stat'
 import { TimeChart } from '@/components/data/time-chart'
+import { QueryError } from '@/components/data/query-error'
 import { Reveal } from '@/components/motion/reveal'
 import { Card, StatusDot } from '@/components/page/card'
-import { api, type Overview, type User } from '@/lib/api'
+import { api, ApiError, type Overview, type User } from '@/lib/api'
 import { bytes, mb } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -39,22 +40,29 @@ export function OverviewPage({ user }: { user: User }) {
       <Reveal>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="mb-2 text-[12px] font-semibold tracking-[0.08em] text-faint-foreground uppercase">{today()}</p>
+            <p className="mb-2 text-[12px] font-semibold tracking-[0.08em] text-brand-text uppercase">{today()}</p>
             <h1 className="text-title text-[clamp(1.7rem,1.3rem+1.1vw,2.2rem)]">
               {greeting()}, {firstName(user.name)}.
             </h1>
+            <p className="mt-2 text-[14px] text-muted-foreground">Here’s what’s happening across your hosting infrastructure.</p>
           </div>
-          <Segmented
-            value={range}
-            onChange={setRange}
-            options={[
-              { value: '1h', label: 'Hour' },
-              { value: '24h', label: 'Day' },
-              { value: '7d', label: 'Week' },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Segmented
+              value={range}
+              label="Activity range"
+              onChange={setRange}
+              options={[
+                { value: '1h', label: 'Hour' },
+                { value: '24h', label: 'Day' },
+                { value: '7d', label: 'Week' },
+              ]}
+            />
+            <Link to="/bots?new=1" className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-4 text-[13px] font-semibold text-brand-foreground transition-colors hover:brightness-110"><Bot className="size-4" aria-hidden /> New bot <ArrowRight className="size-4" aria-hidden /></Link>
+          </div>
         </div>
       </Reveal>
+
+      {o.isError && <div className="mb-5"><QueryError error={o.error} retry={() => void o.refetch()} title="Could not load your overview" /></div>}
 
       <Reveal delay={0.03}>
         <SetupStrip d={d} />
@@ -62,11 +70,12 @@ export function OverviewPage({ user }: { user: User }) {
 
       <Reveal delay={0.06}>
         <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Stat label="Bots running" value={d ? `${running}/${d.bots}` : '…'} hint={crashed ? `${crashed} crashed` : 'none crashed'} tone={crashed ? 'danger' : undefined} />
-          <Stat label="Nodes online" value={d ? `${d.nodesOnline}/${d.nodes}` : '…'} hint={d && d.nodes > d.nodesOnline ? 'some are offline' : 'all connected'} tone={d && d.nodes > d.nodesOnline ? 'orange' : undefined} />
-          <Stat label="Customers" value={d?.users ?? '…'} hint={`${d?.plans ?? 0} ${d?.plans === 1 ? 'plan' : 'plans'} on sale`} />
+          <Stat label="Bots running" icon={<Bot className="size-4" />} value={d ? `${running}/${d.bots}` : '…'} hint={crashed ? `${crashed} crashed` : 'none crashed'} tone={crashed ? 'danger' : undefined} />
+          <Stat label="Nodes online" icon={<Server className="size-4" />} value={d ? `${d.nodesOnline}/${d.nodes}` : '…'} hint={d && d.nodes > d.nodesOnline ? 'some are offline' : d?.nodes ? 'all connected' : 'add a node to get started'} tone={d && d.nodes > d.nodesOnline ? 'orange' : undefined} />
+          <Stat label="Customers" icon={<Users className="size-4" />} value={d?.users ?? '…'} hint={`${d?.plans ?? 0} ${d?.plans === 1 ? 'plan' : 'plans'} on sale`} />
           <Stat
             label="Memory sold"
+            icon={<Layers className="size-4" />}
             value={d ? (d.capacity.memoryMb ? `${Math.round((d.allocated.memoryMb / d.capacity.memoryMb) * 100)}%` : '0%') : '…'}
             hint={d ? `${mb(d.allocated.memoryMb)} of ${mb(d.capacity.memoryMb)}` : ''}
           />
@@ -96,7 +105,7 @@ function stepsFor(d?: Overview): Step[] {
 
 function readOpen(fallback: boolean) {
   try {
-    const saved = localStorage.getItem('mechon-setup-open')
+    const saved = localStorage.getItem('hynexcloud-setup-open') ?? localStorage.getItem('mechon-setup-open')
     if (saved != null) return saved === '1'
   } catch {
     // storage blocked: use the default
@@ -116,7 +125,7 @@ function SetupStrip({ d }: { d?: Overview }) {
     const nextOpen = !isOpen
     setOpen(nextOpen)
     try {
-      localStorage.setItem('mechon-setup-open', nextOpen ? '1' : '0')
+      localStorage.setItem('hynexcloud-setup-open', nextOpen ? '1' : '0')
     } catch {
       // the toggle still works for this visit
     }
@@ -196,7 +205,7 @@ function SetupStrip({ d }: { d?: Overview }) {
 /** A completed setup starts folded unless the admin opened it on purpose. */
 function localStorageUnset() {
   try {
-    return localStorage.getItem('mechon-setup-open') == null
+    return (localStorage.getItem('hynexcloud-setup-open') ?? localStorage.getItem('mechon-setup-open')) == null
   } catch {
     return true
   }
@@ -222,18 +231,19 @@ function Activity({ range, d }: { range: Range; d?: Overview }) {
   const a = useQuery({ queryKey: ['activity', range], queryFn: () => api.activity(range), refetchInterval: 60_000, placeholderData: (prev) => prev })
   const nodes = useQuery({ queryKey: ['nodes'], queryFn: api.nodes, refetchInterval: 15_000 })
   const fleet = a.data?.fleet ?? []
+  const [initialTime] = useState(Date.now)
   const days = useMemo(() => {
     const byDay = new Map((a.data?.deploys ?? []).map((x) => [new Date(x.day).toDateString(), x]))
     const out: DayColumn[] = []
     for (let i = 13; i >= 0; i--) {
-      const day = new Date()
+      const day = new Date(a.dataUpdatedAt || initialTime)
       day.setHours(0, 0, 0, 0)
       day.setDate(day.getDate() - i)
       const hit = byDay.get(day.toDateString())
       out.push({ day: day.getTime(), a: hit?.succeeded ?? 0, b: hit?.failed ?? 0 })
     }
     return out
-  }, [a.data])
+  }, [a.data, a.dataUpdatedAt, initialTime])
   const dim = a.isFetching && a.isPlaceholderData
 
   return (
@@ -326,8 +336,9 @@ function PanelHealth({ nodes, nodesOk }: { nodes: string; nodesOk: boolean | nul
     retry: false,
   })
   const ok = health.data?.status === 'ok'
+  const apiReachable = !!health.data || (health.error instanceof ApiError && health.error.status === 503)
   const rows = [
-    { label: 'API', ok: !health.isError, detail: health.data ? `${health.data.ms} ms` : health.isError ? 'unreachable' : '…' },
+    { label: 'API', ok: health.isPending ? null : apiReachable, detail: health.data ? `${health.data.ms} ms` : apiReachable ? 'responding' : health.isError ? 'unreachable' : '…' },
     { label: 'Database', ok, detail: health.isPending ? '…' : ok ? 'connected' : 'unreachable' },
     { label: 'Nodes', ok: nodesOk, detail: nodes },
   ]

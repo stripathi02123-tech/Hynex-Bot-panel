@@ -19,7 +19,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 // Docker implements Runtime on the Docker Engine API.
@@ -43,7 +43,12 @@ type Docker struct {
 // egress firewall, and mounts of existing volumes.
 func NewDocker(ctx context.Context, cfg Config) (*Docker, error) {
 	if cfg.DataDir == "" {
-		cfg.DataDir = "/var/lib/mechon"
+		cfg.DataDir = "/var/lib/hynexcloud"
+		if _, err := os.Stat("/var/lib/mechon"); err == nil {
+			if _, newErr := os.Stat(cfg.DataDir); os.IsNotExist(newErr) {
+				cfg.DataDir = "/var/lib/mechon"
+			}
+		}
 	}
 	if cfg.Socket == "" {
 		cfg.Socket = "/var/run/docker.sock"

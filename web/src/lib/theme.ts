@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-const KEY = 'mechon-theme'
+const KEY = 'hynexcloud-theme'
 
 function subscribe(cb: () => void) {
   const obs = new MutationObserver(cb)

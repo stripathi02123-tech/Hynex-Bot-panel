@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/jub0t/mechon/internal/db"
-	"github.com/jub0t/mechon/internal/templates"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/templates"
 )
 
 // Environment variables are stored encrypted. Secret ones are write-only: the API never returns
@@ -39,7 +39,7 @@ func validateEnv(vars []envVar) error {
 			return errBadRequest("\"" + v.Key + "\" is not a valid variable name (letters, digits and _).")
 		}
 		if reservedEnv[v.Key] {
-			return errBadRequest(v.Key + " is set by Mechon and cannot be changed.")
+			return errBadRequest(v.Key + " is set by Hynexcloud Bot Panel and cannot be changed.")
 		}
 		if seen[v.Key] {
 			return errBadRequest(v.Key + " is listed twice.")

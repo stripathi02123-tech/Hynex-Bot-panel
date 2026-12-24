@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 // Portable parts of the runtime: configuration, spec validation and shared types. The Docker
@@ -33,7 +33,7 @@ const (
 )
 
 type Config struct {
-	DataDir   string // default /var/lib/mechon
+	DataDir   string // default /var/lib/hynexcloud (existing /var/lib/mechon installs are detected)
 	Socket    string // default /var/run/docker.sock
 	PanelURL  string // artifacts are fetched from PanelURL + spec.ArtifactPath
 	NodeToken string

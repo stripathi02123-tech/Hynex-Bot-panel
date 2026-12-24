@@ -1,4 +1,4 @@
-// Package agent is the node side of Mechon: it keeps a WebSocket connection to the panel,
+// Package agent is the node side of Hynexcloud Bot Panel: it keeps a WebSocket connection to the panel,
 // reconciles bots onto the specs the panel sends, supervises them, and streams state, stats
 // and logs back (spec §4).
 package agent
@@ -17,8 +17,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/jub0t/mechon/internal/proto"
-	"github.com/jub0t/mechon/internal/runtime"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/runtime"
 )
 
 // Version is the agent build version, set with -ldflags "-X .../agent.Version=…".

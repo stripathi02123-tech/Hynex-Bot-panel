@@ -13,9 +13,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jub0t/mechon/internal/db"
-	"github.com/jub0t/mechon/internal/proto"
-	"github.com/jub0t/mechon/internal/templates"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/templates"
 )
 
 type botJSON struct {

@@ -38,12 +38,12 @@ jobs:
           version="${TAG#v}"
           mkdir -p dist
           for arch in amd64 arm64; do
-            for bin in mechon mechon-agent; do
+            for bin in hynexcloud hynexcloud-agent; do
               stage="build/${bin}_${version}_linux_${arch}"
               mkdir -p "$stage"
               # main.version is set for both binaries; the agent also reports agent.Version to the panel.
               CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath \
-                -ldflags "-s -w -X main.version=${version} -X github.com/jub0t/mechon/internal/agent.Version=${version}" \
+                -ldflags "-s -w -X main.version=${version} -X github.com/stripathi02123-tech/Hynex-Bot-panel/internal/agent.Version=${version}" \
                 -o "$stage/$bin" "./cmd/$bin"
               cp LICENSE README.md "$stage/"
               tar -C "$stage" -czf "dist/${bin}_${version}_linux_${arch}.tar.gz" "$bin" LICENSE README.md

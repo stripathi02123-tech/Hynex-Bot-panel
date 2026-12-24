@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jub0t/mechon/internal/proto"
-	"github.com/jub0t/mechon/internal/runtime"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/runtime"
 )
 
 const (

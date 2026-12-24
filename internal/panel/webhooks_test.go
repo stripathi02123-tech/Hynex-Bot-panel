@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jub0t/mechon/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
 )
 
 type received struct {
@@ -29,8 +29,11 @@ func TestWebhooksAuditAndSettings(t *testing.T) {
 	failFirst := true
 	sink := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		got <- received{r.Header.Get("Mechon-Event"), r.Header.Get("Mechon-Delivery"), r.Header.Get("Mechon-Signature"), body}
-		if failFirst && r.Header.Get("Mechon-Event") == "user.created" {
+		got <- received{r.Header.Get("Hynexcloud-Event"), r.Header.Get("Hynexcloud-Delivery"), r.Header.Get("Hynexcloud-Signature"), body}
+		if r.Header.Get("Mechon-Event") != r.Header.Get("Hynexcloud-Event") || r.Header.Get("Mechon-Delivery") != r.Header.Get("Hynexcloud-Delivery") || r.Header.Get("Mechon-Signature") != r.Header.Get("Hynexcloud-Signature") {
+			t.Error("legacy webhook headers differ from the Hynexcloud headers")
+		}
+		if failFirst && r.Header.Get("Hynexcloud-Event") == "user.created" {
 			failFirst = false
 			http.Error(w, "try again", http.StatusServiceUnavailable)
 		}
@@ -103,6 +106,9 @@ func TestWebhooksAuditAndSettings(t *testing.T) {
 	}
 
 	// Settings: admins write, anyone reads the public part.
+	if b := mustDo(t, newClient(t), ts, 200, "GET", "/api/v1/settings/public", ""); b["brandName"] != defaultBrandName {
+		t.Fatalf("default brand: %v", b)
+	}
 	mustDo(t, admin, ts, 200, "PUT", "/api/v1/settings", `{"brandName":"Botsy Hosting","supportUrl":"https://botsy.example/help"}`)
 	if b := mustDo(t, newClient(t), ts, 200, "GET", "/api/v1/settings/public", ""); b["brandName"] != "Botsy Hosting" {
 		t.Fatalf("public settings: %v", b)

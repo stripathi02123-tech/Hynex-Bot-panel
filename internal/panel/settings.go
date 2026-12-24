@@ -6,8 +6,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/jub0t/mechon/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
 )
+
+const defaultBrandName = "Hynexcloud Bot Panel"
 
 // Install-wide settings an operator can change from the panel. Only these keys exist.
 type siteSettings struct {
@@ -20,11 +22,13 @@ func (s *Server) loadSettings(ctx context.Context) (siteSettings, error) {
 	if err != nil {
 		return siteSettings{}, err
 	}
-	var out siteSettings
+	out := siteSettings{BrandName: defaultBrandName}
 	for _, r := range rows {
 		switch r.Key {
 		case "brand_name":
-			out.BrandName = r.Value
+			if value := strings.TrimSpace(r.Value); value != "" && !strings.EqualFold(value, "Mechon") {
+				out.BrandName = value
+			}
 		case "support_url":
 			out.SupportURL = r.Value
 		}
@@ -49,6 +53,9 @@ func (s *Server) updateSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.BrandName = strings.TrimSpace(in.BrandName)
+	if in.BrandName == "" || strings.EqualFold(in.BrandName, "Mechon") {
+		in.BrandName = defaultBrandName
+	}
 	in.SupportURL = strings.TrimSpace(in.SupportURL)
 	if len([]rune(in.BrandName)) > 40 {
 		writeError(w, r, errBadRequest("Keep the brand name under 40 characters."))

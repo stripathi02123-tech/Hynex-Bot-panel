@@ -1,9 +1,9 @@
-# Installing Mechon
+# Installing Hynexcloud Bot Panel
 
-A Mechon install has two parts:
+A Hynexcloud Bot Panel install has two parts:
 
-- **The panel** (`mechon`): one binary with the API and the web UI, backed by Postgres.
-- **Nodes** (`mechon-agent`): one agent per server that runs bots. The agent runs as root next to Docker and dials out to the panel, so nodes need no inbound ports.
+- **The panel** (`hynexcloud`): one binary with the API and the web UI, backed by Postgres.
+- **Nodes** (`hynexcloud-agent`): one agent per server that runs bots. The agent runs as root next to Docker and dials out to the panel, so nodes need no inbound ports.
 
 The panel and a node can share a server, and small installs often start that way.
 
@@ -17,73 +17,74 @@ The panel and a node can share a server, and small installs often start that way
 
 ### 1. Download the binary
 
-Pick a version from the [releases page](https://github.com/jub0t/mechon/releases).
+Pick a version from the [releases page](https://github.com/stripathi02123-tech/Hynex-Bot-panel/releases). The example version below is a placeholder; use a published tag.
 
 ```bash
 VERSION=0.1.0                      # without the leading "v"
 ARCH=amd64                         # or arm64
 cd /tmp
-curl -fsSLO https://github.com/jub0t/mechon/releases/download/v$VERSION/mechon_${VERSION}_linux_$ARCH.tar.gz
-curl -fsSLO https://github.com/jub0t/mechon/releases/download/v$VERSION/checksums.txt
+curl -fsSLO https://github.com/stripathi02123-tech/Hynex-Bot-panel/releases/download/v$VERSION/hynexcloud_${VERSION}_linux_$ARCH.tar.gz
+curl -fsSLO https://github.com/stripathi02123-tech/Hynex-Bot-panel/releases/download/v$VERSION/checksums.txt
 sha256sum --check --ignore-missing checksums.txt
-tar -xzf mechon_${VERSION}_linux_$ARCH.tar.gz mechon
-sudo install -m 0755 mechon /usr/local/bin/mechon
+tar -xzf hynexcloud_${VERSION}_linux_$ARCH.tar.gz hynexcloud
+sudo install -m 0755 hynexcloud /usr/local/bin/hynexcloud
 ```
 
 ### 2. Create a system user and the database
 
-The panel connects over the local Postgres socket as the `mechon` role, so there is no database password to manage.
+The panel connects over the local Postgres socket as the `hynexcloud` role, so there is no database password to manage.
 
 ```bash
-sudo useradd --system --home-dir /var/lib/mechon-panel --shell /usr/sbin/nologin mechon
-sudo -u postgres createuser mechon
-sudo -u postgres createdb --owner mechon mechon
+sudo useradd --system --home-dir /var/lib/hynexcloud-panel --shell /usr/sbin/nologin hynexcloud
+sudo -u postgres createuser hynexcloud
+sudo -u postgres createdb --owner hynexcloud hynexcloud
 ```
 
-If Postgres runs on another host, create a role with a password instead and use a URL like `postgres://mechon:PASSWORD@db.internal:5432/mechon?sslmode=require`.
+If Postgres runs on another host, create a role with a password instead and use a URL like `postgres://hynexcloud:PASSWORD@db.internal:5432/hynexcloud?sslmode=require`.
 
 ### 3. Write the config
 
 Generate the secret key that encrypts bot secrets at rest:
 
 ```bash
-mechon keygen
+hynexcloud keygen
 ```
 
-Create `/etc/mechon/panel.env`:
+Create `/etc/hynexcloud/panel.env`:
 
 ```bash
-MECHON_DATABASE_URL=postgres:///mechon?host=/var/run/postgresql
-MECHON_PUBLIC_URL=https://panel.example.com
-MECHON_SECRET_KEY=paste-the-keygen-output-here
-MECHON_DATA_DIR=/var/lib/mechon-panel
-MECHON_LISTEN=127.0.0.1:8080
-MECHON_TRUST_PROXY=true
+HYNEXCLOUD_DATABASE_URL=postgres:///hynexcloud?host=/var/run/postgresql
+HYNEXCLOUD_PUBLIC_URL=https://panel.example.com
+HYNEXCLOUD_SECRET_KEY=paste-the-keygen-output-here
+HYNEXCLOUD_DATA_DIR=/var/lib/hynexcloud-panel
+HYNEXCLOUD_LISTEN=127.0.0.1:8080
+HYNEXCLOUD_TRUST_PROXY=true
 ```
 
-Use `MECHON_DATA_DIR=/var/lib/mechon-panel` rather than `/var/lib/mechon`, because the agent uses the latter by default if a node runs on the same server. Lock the file down:
+Use `HYNEXCLOUD_DATA_DIR=/var/lib/hynexcloud-panel` rather than `/var/lib/hynexcloud`, because the agent uses the latter by default if a node runs on the same server. Lock the file down:
 
 ```bash
-sudo chown root:mechon /etc/mechon/panel.env
-sudo chmod 0640 /etc/mechon/panel.env
+sudo install -d -m 0750 -o root -g hynexcloud /etc/hynexcloud
+sudo chown root:hynexcloud /etc/hynexcloud/panel.env
+sudo chmod 0640 /etc/hynexcloud/panel.env
 ```
 
 ### 4. Run it with systemd
 
-Create `/etc/systemd/system/mechon.service`:
+Create `/etc/systemd/system/hynexcloud.service`:
 
 ```ini
 [Unit]
-Description=Mechon panel
+Description=Hynexcloud Bot Panel
 After=network-online.target postgresql.service
 Wants=network-online.target
 
 [Service]
-User=mechon
-Group=mechon
-EnvironmentFile=/etc/mechon/panel.env
-ExecStart=/usr/local/bin/mechon serve
-StateDirectory=mechon-panel
+User=hynexcloud
+Group=hynexcloud
+EnvironmentFile=/etc/hynexcloud/panel.env
+ExecStart=/usr/local/bin/hynexcloud serve
+StateDirectory=hynexcloud-panel
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
@@ -97,8 +98,8 @@ WantedBy=multi-user.target
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now mechon
-journalctl -u mechon -f            # should end with "panel listening"
+sudo systemctl enable --now hynexcloud
+journalctl -u hynexcloud -f            # should end with "panel listening"
 ```
 
 The panel runs its database migrations each time it starts.
@@ -141,7 +142,7 @@ In nginx, also set `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 ### 6. Create the first admin
 
 ```bash
-sudo -u mechon sh -c 'set -a; . /etc/mechon/panel.env; exec mechon init --email you@example.com --name "Your Name"'
+sudo -u hynexcloud sh -c 'set -a; . /etc/hynexcloud/panel.env; exec hynexcloud init --email you@example.com --name "Your Name"'
 ```
 
 It prompts for the password. In a script, pipe the password in and add `--password-stdin`. Then open `https://panel.example.com` and sign in.
@@ -161,40 +162,44 @@ It prompts for the password. In a script, pipe the password in and add `--passwo
 2. On the node, run:
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/jub0t/mechon/main/scripts/install-agent.sh \
-     | sudo MECHON_PANEL_URL=https://panel.example.com MECHON_NODE_TOKEN=paste-the-token sh
+   curl -fsSL https://raw.githubusercontent.com/stripathi02123-tech/Hynex-Bot-panel/main/scripts/install-agent.sh \
+     | sudo HYNEXCLOUD_PANEL_URL=https://panel.example.com HYNEXCLOUD_NODE_TOKEN=paste-the-token sh
    ```
 
-   The script checks the host, downloads the latest release and verifies its checksum, installs `/usr/local/bin/mechon-agent`, writes `/etc/mechon/agent.env` (mode 0600) and starts the `mechon-agent` systemd unit. It does not install Docker for you. To pin a version, add `MECHON_VERSION=v0.1.0`. The optional settings `MECHON_DATA_DIR`, `MECHON_DNS` and `MECHON_LOG_LEVEL` are passed the same way.
-3. Within a few seconds the node shows as **online** on the Nodes page. If it doesn't, check `journalctl -u mechon-agent -f` on the node.
+   The script checks the host, downloads the latest release and verifies its checksum, installs `/usr/local/bin/hynexcloud-agent`, writes `/etc/hynexcloud/agent.env` (mode 0600) and starts the `hynexcloud-agent` systemd unit. It does not install Docker for you. To pin a version, add `HYNEXCLOUD_VERSION=v0.1.0`. The optional settings `HYNEXCLOUD_DATA_DIR`, `HYNEXCLOUD_DNS` and `HYNEXCLOUD_LOG_LEVEL` are passed the same way.
+3. Within a few seconds the node shows as **online** on the Nodes page. If it doesn't, check `journalctl -u hynexcloud-agent -f` on the node.
 
 ## Upgrading
 
-**Panel.** Back up the database first (see below), repeat step 1 with the new version, then run `sudo systemctl restart mechon`. Migrations run on start.
+**Panel.** Back up the database first (see below), repeat step 1 with the new version, then run `sudo systemctl restart hynexcloud`. Migrations run on start.
 
-**Nodes.** Re-run the install command without any variables. It installs the latest release, keeps `/etc/mechon/agent.env` and restarts the agent:
+**Nodes.** Re-run the install command without any variables. It installs the latest release, keeps `/etc/hynexcloud/agent.env` and restarts the agent:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/jub0t/mechon/main/scripts/install-agent.sh | sudo sh
+curl -fsSL https://raw.githubusercontent.com/stripathi02123-tech/Hynex-Bot-panel/main/scripts/install-agent.sh | sudo sh
 ```
 
 Bots keep running while the agent restarts, and the new agent takes them over. Upgrade the panel before the nodes.
+
+### Migrating from Mechon
+
+Existing `MECHON_*` environment variables are still read when their `HYNEXCLOUD_*` equivalents are absent; the installer also reads an existing `/etc/mechon/agent.env`. The agent detects an existing `/var/lib/mechon` data directory when `/var/lib/hynexcloud` does not exist; keep that directory and its permissions when upgrading. The Docker network, labels and private volume bookkeeping retain their legacy names so running bots can still be adopted. Existing API keys and node tokens remain valid; newly issued tokens use `hx_` and `hn_`. The panel accepts the old browser session cookie and clears both cookie names on logout. Existing custom brand settings are preserved; the upstream default is replaced with Hynexcloud Bot Panel.
 
 ## Backups
 
 | What | Where | How |
 |---|---|---|
-| Database | Postgres | `sudo -u mechon pg_dump -Fc mechon > mechon-$(date +%F).dump` |
-| Uploaded bot code | `$MECHON_DATA_DIR/artifacts` on the panel | Copy or `tar` the directory |
-| Config and secret key | `/etc/mechon/panel.env` | Store a copy somewhere safe and separate |
-| Bot data | `/var/lib/mechon/volumes/*.img` on each node | Copy the disk images, ideally with the bot stopped |
+| Database | Postgres | `sudo -u hynexcloud pg_dump -Fc hynexcloud > hynexcloud-$(date +%F).dump` |
+| Uploaded bot code | `$HYNEXCLOUD_DATA_DIR/artifacts` on the panel | Copy or `tar` the directory |
+| Config and secret key | `/etc/hynexcloud/panel.env` | Store a copy somewhere safe and separate |
+| Bot data | `/var/lib/hynexcloud/volumes/*.img` on each node | Copy the disk images, ideally with the bot stopped; for migrated nodes, use `/var/lib/mechon/volumes/*.img` if that is still in use |
 
-To restore, load the dump with `pg_restore --clean --dbname mechon`, put the artifacts back in place and start the panel with the **same** `MECHON_SECRET_KEY`.
+To restore, load the dump with `pg_restore --clean --dbname hynexcloud`, put the artifacts back in place and start the panel with the **same** `HYNEXCLOUD_SECRET_KEY`.
 
 ## Security notes
 
-- **Keep `MECHON_SECRET_KEY` safe and backed up.** It encrypts bot secrets such as Discord tokens. If you lose it, those secrets can't be read and every customer has to enter them again. If it leaks, an attacker with a database copy can read them.
-- `/etc/mechon/panel.env` and `/etc/mechon/agent.env` hold credentials. Keep them readable only by root (and the `mechon` group for the panel).
-- A node token lets its holder act as that node. Treat it like a password. If one leaks, issue a new token for that node in the panel and re-run the install command with it (`MECHON_NODE_TOKEN=... sh`).
-- Bind the panel to `127.0.0.1` and reach it only through the TLS proxy. Set `MECHON_TRUST_PROXY=true` only when a proxy is in front, because otherwise clients can spoof their IP.
-- Nodes need no open inbound ports for Mechon. Firewall them as you would any server.
+- **Keep `HYNEXCLOUD_SECRET_KEY` safe and backed up.** It encrypts bot secrets such as Discord tokens. If you lose it, those secrets can't be read and every customer has to enter them again. If it leaks, an attacker with a database copy can read them.
+- `/etc/hynexcloud/panel.env` and `/etc/hynexcloud/agent.env` hold credentials. Keep them readable only by root (and the `hynexcloud` group for the panel).
+- A node token lets its holder act as that node. Treat it like a password. If one leaks, issue a new token for that node in the panel and re-run the install command with it (`HYNEXCLOUD_NODE_TOKEN=... sh`).
+- Bind the panel to `127.0.0.1` and reach it only through the TLS proxy. Set `HYNEXCLOUD_TRUST_PROXY=true` only when a proxy is in front, because otherwise clients can spoof their IP.
+- Nodes need no open inbound ports for Hynexcloud Bot Panel. Firewall them as you would any server.

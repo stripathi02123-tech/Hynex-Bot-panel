@@ -1,9 +1,9 @@
-// Command mechon is the panel: the API, the embedded web UI and background jobs.
+// Command hynexcloud is the Hynexcloud Bot Panel API, embedded web UI and background jobs.
 //
-//	mechon serve   run the panel (the default)
-//	mechon init    create the first admin account
-//	mechon keygen  print a new MECHON_SECRET_KEY
-//	mechon version print the version
+//	hynexcloud serve   run the panel (the default)
+//	hynexcloud init    create the first admin account
+//	hynexcloud keygen  print a new HYNEXCLOUD_SECRET_KEY
+//	hynexcloud version print the version
 package main
 
 import (
@@ -23,12 +23,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/term"
 
-	"github.com/jub0t/mechon/internal/auth"
-	"github.com/jub0t/mechon/internal/config"
-	"github.com/jub0t/mechon/internal/db"
-	"github.com/jub0t/mechon/internal/panel"
-	"github.com/jub0t/mechon/internal/secrets"
-	"github.com/jub0t/mechon/web"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/auth"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/config"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/panel"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/secrets"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/web"
 )
 
 // version is set at release time with -ldflags "-X main.version=…".
@@ -57,7 +57,7 @@ func main() {
 		err = fmt.Errorf("unknown command %q (want serve, init, keygen or version)", cmd)
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "mechon:", err)
+		fmt.Fprintln(os.Stderr, "hynexcloud:", err)
 		os.Exit(1)
 	}
 }
@@ -160,7 +160,7 @@ func initAdmin(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("Created admin %s. Sign in at your MECHON_PUBLIC_URL.\n", u.Email)
+	fmt.Printf("Created admin %s. Sign in at your HYNEXCLOUD_PUBLIC_URL.\n", u.Email)
 	return nil
 }
 

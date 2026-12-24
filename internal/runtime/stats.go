@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 // Stats are read straight from cgroup v2 files and /proc: far cheaper than Docker's stats API.

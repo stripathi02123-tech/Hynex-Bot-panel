@@ -3,14 +3,13 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
-// Pills, as in offerwall-site. `default` is the page inverted (white on dark, charcoal on light);
-// `brand` is the violet, used at most once per screen. No gradients, no glow.
+// Primary actions share the Hynexcloud blue; secondary actions stay quiet.
 const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-[color,background-color,border-color,opacity,transform,filter] duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]",
   {
     variants: {
       variant: {
-        default: "bg-foreground text-background hover:opacity-90",
+        default: "bg-brand text-brand-foreground hover:brightness-110",
         brand: "bg-brand text-brand-foreground hover:brightness-110",
         outline:
           "border-[1.5px] border-foreground/15 bg-background/40 text-foreground backdrop-blur-sm hover:border-foreground/40",
@@ -55,6 +54,7 @@ function Button({
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
+      type={asChild ? undefined : 'button'}
       {...props}
     />
   )

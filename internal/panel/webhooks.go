@@ -21,7 +21,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 
-	"github.com/jub0t/mechon/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
 )
 
 // Webhooks tell an operator's billing system and tools what happened. Every event becomes one
@@ -30,9 +30,9 @@ import (
 //
 // Requests carry:
 //
-//	Mechon-Event: bot.crashed
-//	Mechon-Delivery: <delivery id>      (stable across retries; use it to de-duplicate)
-//	Mechon-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>" with the endpoint secret>
+//	Hynexcloud-Event: bot.crashed
+//	Hynexcloud-Delivery: <delivery id>      (stable across retries; use it to de-duplicate)
+//	Hynexcloud-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>" with the endpoint secret>
 //
 // and a JSON body {"id", "type", "createdAt", "data"}.
 
@@ -99,10 +99,15 @@ func (w *webhookWorker) Work(ctx context.Context, job *river.Job[webhookArgs]) e
 		return river.JobCancel(err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "Mechon-Webhooks/1")
+	signature := "t=" + ts + ",v1=" + signWebhook(secret, ts, d.Payload)
+	req.Header.Set("User-Agent", "Hynexcloud-Webhooks/1")
+	req.Header.Set("Hynexcloud-Event", d.EventType)
+	req.Header.Set("Hynexcloud-Delivery", d.ID.String())
+	req.Header.Set("Hynexcloud-Signature", signature)
+	// Keep old integrations working while they migrate to the Hynexcloud headers.
 	req.Header.Set("Mechon-Event", d.EventType)
 	req.Header.Set("Mechon-Delivery", d.ID.String())
-	req.Header.Set("Mechon-Signature", "t="+ts+",v1="+signWebhook(secret, ts, d.Payload))
+	req.Header.Set("Mechon-Signature", signature)
 
 	final := job.Attempt >= webhookMaxAttempts
 	failStatus := db.WebhookDeliveryStatusPending
@@ -196,7 +201,7 @@ type webhookInput struct {
 func (in *webhookInput) validate() error {
 	u, err := url.Parse(strings.TrimSpace(in.URL))
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-		return errBadRequest("Enter the full URL the events go to, e.g. https://billing.example.com/mechon.")
+		return errBadRequest("Enter the full URL the events go to, e.g. https://billing.example.com/hynexcloud.")
 	}
 	in.URL = u.String()
 	in.Description = truncate(strings.TrimSpace(in.Description), 200)
@@ -322,7 +327,7 @@ func (s *Server) testWebhook(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, notFoundIfNoRows(err))
 		return
 	}
-	s.deliver(context.WithoutCancel(r.Context()), []db.WebhookEndpoint{e}, "ping", map[string]any{"message": "Hello from Mechon. This endpoint is set up."})
+	s.deliver(context.WithoutCancel(r.Context()), []db.WebhookEndpoint{e}, "ping", map[string]any{"message": "Hello from Hynexcloud Bot Panel. This endpoint is set up."})
 	w.WriteHeader(http.StatusAccepted)
 }
 

@@ -17,14 +17,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 // needDocker skips unless MECHON_TEST_DOCKER=1 and we are root (loop mounts, iptables).
 func needDocker(t *testing.T) {
 	t.Helper()
-	if os.Getenv("MECHON_TEST_DOCKER") != "1" {
-		t.Skip("set MECHON_TEST_DOCKER=1 (as root, on Linux with Docker) to run")
+	if os.Getenv("HYNEXCLOUD_TEST_DOCKER") != "1" && os.Getenv("MECHON_TEST_DOCKER") != "1" {
+		t.Skip("set HYNEXCLOUD_TEST_DOCKER=1 (as root, on Linux with Docker) to run")
 	}
 	if os.Geteuid() != 0 {
 		t.Skip("needs root")

@@ -1,4 +1,4 @@
-# Mechon v0 spec
+# Hynexcloud Bot Panel v0 spec
 
 Status: **approved** · 2026-10-04
 
@@ -13,13 +13,13 @@ This is the build plan for v0. Read [CLAUDE.md](../CLAUDE.md) first for the prod
 ## 2. Shape of the system
 
 ```
- browser ──HTTPS──▶  mechon (panel)  ◀──WSS (dialed by agent)──  mechon-agent ──▶ Docker Engine
+ browser ──HTTPS──▶  hynexcloud (panel)  ◀──WSS (dialed by agent)──  hynexcloud-agent ──▶ Docker Engine
  billing ──HTTPS──▶  • API + embedded web UI                      (one per node)    └─ one container per bot
                      • River jobs (deploys, webhooks, rollups)
                      • Postgres
 ```
 
-- **Two binaries, one Go module:** `mechon` (panel) and `mechon-agent` (node). The agent does not carry the web UI.
+- **Two binaries, one Go module:** `hynexcloud` (panel) and `hynexcloud-agent` (node). The agent does not carry the web UI.
 - **Panel is stateless apart from Postgres** and a local artifact directory (S3-compatible storage is a later option behind an interface). One panel instance in v0. River and sessions in Postgres keep the door open for more.
 - **The agent dials out to the panel.** Nodes need no inbound ports, which matters for operators running nodes behind NAT or on cheap VPSes.
 - **Desired state lives in the panel, the agent converges.** The panel never issues "do X now and hope"; it sends the full spec of what each bot should be, and the agent reconciles. A dropped connection, an agent restart or a node reboot heals itself on reconnect.
@@ -27,8 +27,8 @@ This is the build plan for v0. Read [CLAUDE.md](../CLAUDE.md) first for the prod
 ### Repo layout
 
 ```
-cmd/mechon/            panel main
-cmd/mechon-agent/      agent main
+cmd/hynexcloud/       panel main
+cmd/hynexcloud-agent/ agent main
 internal/panel/        HTTP handlers, auth, scheduler, agent hub
 internal/db/           migrations (goose, embedded) + sqlc output
 internal/jobs/         River workers
@@ -89,7 +89,7 @@ audit_log
 
 **deploys** · `id`, `bot_id`, `number` (per bot, 1..n), `source` enum `upload | git | api`, `git_url`, `git_ref`, `git_commit`, `artifact_sha256`, `artifact_bytes`, `status` enum `queued | fetching | installing | live | failed | superseded`, `error`, `created_by`, `created_at`, `finished_at`. A rollback is a new deploy row pointing at an older artifact, so history stays append-only.
 
-**bot_env** · `bot_id`, `key`, `value_enc bytea` (AES-256-GCM, key from `MECHON_SECRET_KEY`), `secret bool` (secret values are write-only in the UI and API).
+**bot_env** · `bot_id`, `key`, `value_enc bytea` (AES-256-GCM, key from `HYNEXCLOUD_SECRET_KEY`), `secret bool` (secret values are write-only in the UI and API).
 
 **bot_metrics** · `bot_id`, `ts` (minute bucket), `cpu_pct`, `memory_bytes`, `disk_bytes`, `net_rx`, `net_tx`. One row per bot per minute, kept 14 days by a River periodic job. The live view comes over the WebSocket and is not stored. At 1,000 bots that is about 20M rows, which plain Postgres with a `(bot_id, ts)` primary key handles fine.
 
@@ -128,7 +128,7 @@ Limits are enforced twice: here (what the customer may ask for) and by the kerne
 
 | type | meaning |
 |---|---|
-| `sync` | the full list of bot specs that should exist on this node. Sent after `hello`. The agent removes anything Mechon-labelled that is not in the list. |
+| `sync` | the full list of bot specs that should exist on this node. Sent after `hello`. The agent removes anything with the legacy Mechon labels that is not in the list. |
 | `bot.apply` | create or update one bot to match a spec (below). Idempotent. |
 | `bot.remove` | stop and delete the container and its volume. |
 | `bot.restart` | restart without changing the spec. |
@@ -168,7 +168,7 @@ Created by the agent through the Docker Engine API.
 2. Run the template's **install** command in a throwaway container with the same image, user, limits and volume (network on, read-only rootfs off for package managers, 10-minute timeout). Output streams back as `deploy.progress`.
 3. On success, swap `next` into place, (re)create the bot container, start it if `desired_state` is `running`. On failure, leave the running version untouched and mark the deploy `failed`.
 
-**Disk quota.** Each bot's volume is a fixed-size disk image (`MECHON_DATA_DIR/volumes/<bot>.img`, ext4, sparse) loop-mounted at `MECHON_DATA_DIR/mounts/<bot>` and bind-mounted into the container. A full image means the bot's writes fail and nobody else is affected. Works on any host filesystem. Resizing stops the bot, grows the image (`truncate` + `resize2fs`) and starts it again. Because images are sparse, the panel counts allocated (not used) disk against node capacity so operators cannot oversell disk by accident. XFS project quotas may come later as a faster option behind the same interface.
+**Disk quota.** Each bot's volume is a fixed-size disk image (`HYNEXCLOUD_DATA_DIR/volumes/<bot>.img`, ext4, sparse) loop-mounted at `HYNEXCLOUD_DATA_DIR/mounts/<bot>` and bind-mounted into the container. A full image means the bot's writes fail and nobody else is affected. Works on any host filesystem. Resizing stops the bot, grows the image (`truncate` + `resize2fs`) and starts it again. Because images are sparse, the panel counts allocated (not used) disk against node capacity so operators cannot oversell disk by accident. XFS project quotas may come later as a faster option behind the same interface.
 
 **Runtime interface.** Docker is behind it so calling crun directly stays possible later.
 
@@ -198,7 +198,7 @@ OpenClaw and other agent templates come after v0, through the same mechanism.
 
 ## 7. Deploys
 
-- **Upload:** the browser or API sends a `.tar.gz` or `.zip` (size capped at the bot's disk quota). The panel stores it by sha256 in `MECHON_DATA_DIR/artifacts`.
+- **Upload:** the browser or API sends a `.tar.gz` or `.zip` (size capped at the bot's disk quota). The panel stores it by sha256 in `HYNEXCLOUD_DATA_DIR/artifacts`.
 - **Git:** URL + ref (+ optional deploy key, stored encrypted). A River job shallow-clones with go-git, packs a tarball and continues as an upload.
 - **API:** the upload endpoint with an API key, for CI.
 
@@ -206,26 +206,26 @@ Each creates a `deploys` row, then a River job pushes `bot.apply` to the agent a
 
 ## 8. Auth and API
 
-- **Sessions:** a random 32-byte token in an `HttpOnly; Secure; SameSite=Lax` cookie, stored hashed, 30-day sliding expiry. Mutating requests also require the `Origin` header to match `MECHON_PUBLIC_URL`.
+- **Sessions:** a random 32-byte token in an `HttpOnly; Secure; SameSite=Lax` cookie, stored hashed, 30-day sliding expiry. Mutating requests also require the `Origin` header to match `HYNEXCLOUD_PUBLIC_URL`.
 - **Passwords:** argon2id (64 MB, 3 iterations, 2 lanes); login rate-limited per IP and per account.
-- **API keys:** `mk_` + 32 random bytes; shown once, stored as a sha256 hash with a visible prefix; scoped (`bots:read`, `bots:write`, `deploys:write`, and for staff `operator`).
+- **API keys:** `hx_` + 32 random bytes; shown once, stored as a sha256 hash with a visible prefix; scoped (`bots:read`, `bots:write`, and for staff `operator`). Existing `mk_` keys remain valid.
 - **One API** at `/api/v1`, used by the web UI and by everyone else. What a caller sees is decided by role and scope, not by separate endpoints.
 - **Operator endpoints** for billing systems (Paymenter, WHMCS, Stripe glue): create or update a customer (`external_id`), create a subscription on a plan, suspend, unsuspend, terminate, change plan. Suspending sets every bot's `desired_state` to `stopped` and blocks starts. Terminating deletes bots after a grace period (a River job).
-- **Webhooks:** endpoints with a secret and event filter. Events: `bot.created`, `bot.deleted`, `bot.crashed`, `deploy.live`, `deploy.failed`, `subscription.suspended`, `node.offline`. Signed with `Mechon-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "t.body">`. Delivered and retried by River (exponential backoff, 24 h).
+- **Webhooks:** endpoints with a secret and event filter. Events: `bot.created`, `bot.deleted`, `bot.crashed`, `deploy.live`, `deploy.failed`, `subscription.suspended`, `node.offline`. Signed with `Hynexcloud-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "t.body">`; the equivalent `Mechon-Signature` header remains for compatibility. Delivered and retried by River (exponential backoff, 24 h).
 
 ## 9. Web panel
 
-Static React app embedded in `mechon`; the Go server serves `index.html` for unknown non-API paths.
+Static React app embedded in `hynexcloud`; the Go server serves `index.html` for unknown non-API paths.
 
 **User:** bots list → bot page (live console, metrics, deploys with rollback, env and secrets, settings, delete) · new bot (pick a template, size within the remaining pool, upload or git) · account (password, API keys).
 
 **Admin:** overview (nodes, capacity, bots by state, recent crashes) · nodes (add a node and get its install command, capacity, maintenance) · plans · customers and subscriptions · webhooks · audit log · install settings.
 
-**Look:** follow `~/GitHub/offerwall-site`, mapping its tokens onto shadcn's CSS variables so every shadcn component inherits them:
+**Look:** Hynexcloud tokens are mapped onto shadcn's CSS variables so every shadcn component inherits them:
 
-- near-black/warm-white surfaces in OKLCH, one violet accent (`oklch(0.62 0.22 300)` dark), orange as the secondary tone, muted red for danger; no gradients; dark by default with a light toggle;
-- Bricolage Grotesque for headings and numbers, Geist for UI text, Geist Mono for logs and ids;
-- 20 px card radius, pill buttons, the inverted-foreground active state in the sidebar, the uppercase section labels, the stat tile with a sparkline;
+- navy/white surfaces, blue as the primary accent, orange as the secondary tone, and red for danger; dark by default with a light toggle;
+- Plus Jakarta Sans for UI, headings and numbers; Geist Mono for logs and IDs;
+- 20 px card radius, pill buttons, a blue active state in the sidebar, uppercase section labels, and stat tiles with sparklines;
 - the frosted `glass` surface for the login card and the command palette (⌘K);
 - motion only where it carries meaning (live state changes, log arrival), and it respects `prefers-reduced-motion`.
 
@@ -233,14 +233,14 @@ Live data (console, state, stats) reaches the browser over one SSE stream per op
 
 ## 10. Install
 
-- **Panel:** one binary + Postgres. `MECHON_DATABASE_URL`, `MECHON_PUBLIC_URL`, `MECHON_SECRET_KEY`, `MECHON_DATA_DIR`, `MECHON_LISTEN`. Migrations run on start. `mechon init` creates the owner account.
-- **Node:** Docker Engine + one binary. The panel's "add node" screen prints a one-liner that installs `mechon-agent` as a systemd unit with `MECHON_PANEL_URL` and `MECHON_NODE_TOKEN`.
+- **Panel:** one binary + Postgres. `HYNEXCLOUD_DATABASE_URL`, `HYNEXCLOUD_PUBLIC_URL`, `HYNEXCLOUD_SECRET_KEY`, `HYNEXCLOUD_DATA_DIR`, `HYNEXCLOUD_LISTEN`. Migrations run on start. `hynexcloud init` creates the owner account.
+- **Node:** Docker Engine + one binary. The panel's "add node" screen prints a one-liner that installs `hynexcloud-agent` as a systemd unit with `HYNEXCLOUD_PANEL_URL` and `HYNEXCLOUD_NODE_TOKEN`.
 
 ## 11. Build order
 
 | # | Milestone | Done when |
 |---|---|---|
-| 1 | Skeleton | `mechon` serves the embedded UI, runs migrations, owner can log in |
+| 1 | Skeleton | `hynexcloud` serves the embedded UI, runs migrations, owner can log in |
 | 2 | Tenancy | plans, customers, subscriptions, quota checks, API keys, operator endpoints |
 | 3 | Nodes | agent connects, `hello` / `sync` / heartbeat, node page shows live capacity |
 | 4 | Run a bot | Docker runtime with the full container config, start/stop/restart, live logs and stats |

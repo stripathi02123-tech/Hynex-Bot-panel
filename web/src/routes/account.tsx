@@ -136,7 +136,7 @@ function Keys({ me }: { me: User }) {
         }
       />
       <p className="px-6 pb-4 text-[14px] text-muted-foreground">
-        For CI deploys and billing integrations. Send it as <code className="font-mono text-[13px]">Authorization: Bearer mk_…</code>
+        For CI deploys and billing integrations. Send it as <code className="font-mono text-[13px]">Authorization: Bearer hx_…</code>
       </p>
       {keys.data?.length === 0 && <p className="border-t px-6 py-8 text-center text-[14px] text-faint-foreground">No keys yet.</p>}
       <ul>

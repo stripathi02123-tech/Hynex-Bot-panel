@@ -13,8 +13,8 @@ const CURSOR_RADIUS = 170
 const INTRO_MS = 1400
 
 type Rgb = [number, number, number]
-const VIOLET: Rgb = [139, 79, 232]
-const GLINT: Rgb = [233, 213, 255]
+const BLUE: Rgb = [37, 99, 235]
+const GLINT: Rgb = [191, 219, 254]
 
 const mix = (a: Rgb, b: Rgb, t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t)) as Rgb
 
@@ -77,7 +77,7 @@ export function SlatField({ className }: { className?: string }) {
           if (sh < 1.5) continue
           const lean = pull * 5 * Math.sign(dx || 1) * -Math.min(1, Math.abs(dx) / 60)
           const glint = Math.min(1, Math.max(0, (level - 0.82) * 4) + pull * 0.9)
-          const [cr, cg, cb] = mix(VIOLET, GLINT, glint)
+          const [cr, cg, cb] = mix(BLUE, GLINT, glint)
           const alpha = (dark ? 0.1 + 0.55 * level ** 3 + 0.6 * pull : 0.06 + 0.32 * level ** 3 + 0.4 * pull) * rowIn
 
           ctx.fillStyle = `rgba(${cr},${cg},${cb},${Math.min(alpha, 0.95)})`

@@ -18,7 +18,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     res = await fetch(`/api/v1${path}`, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined || isForm ? undefined : { 'Content-Type': 'application/json' },
+      headers: body === undefined || isForm ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
@@ -29,6 +29,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (!res.ok) {
     const e = data?.error
     throw new ApiError(res.status, e?.code ?? 'unknown', e?.message ?? `Request failed (${res.status}).`)
+  }
+  if (data === null && !res.headers.get('content-type')?.includes('application/json')) {
+    throw new ApiError(res.status, 'invalid_response', 'The panel returned an unexpected response. Try again.')
   }
   return data as T
 }

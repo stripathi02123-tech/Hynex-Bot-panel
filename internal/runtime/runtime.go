@@ -10,7 +10,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 type Runtime interface {

@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jub0t/mechon/internal/auth"
-	"github.com/jub0t/mechon/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/auth"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
 )
 
 type userJSON struct {

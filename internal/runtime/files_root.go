@@ -14,7 +14,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 // File-manager operations on one of a bot's roots (app/ or data/), opened as an os.Root. The

@@ -128,6 +128,7 @@ export function BotPage() {
 
       <Segmented<Tab>
         className="mb-5"
+        label="Bot sections"
         value={tab}
         onChange={setTab}
         options={[

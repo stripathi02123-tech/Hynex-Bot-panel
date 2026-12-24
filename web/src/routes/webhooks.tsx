@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Field, FormError } from '@/components/data/field'
 import { Pill } from '@/components/data/state-badge'
 import { EmptyState } from '@/components/data/stat'
+import { QueryError } from '@/components/data/query-error'
 import { Reveal } from '@/components/motion/reveal'
 import { Card } from '@/components/page/card'
 import { PageHeader } from '@/components/page/page-header'
@@ -52,7 +53,7 @@ export function WebhooksPage() {
 
       {hooks.isPending ? (
         <Skeleton className="h-40 rounded-[20px]" />
-      ) : !hooks.data?.endpoints.length ? (
+      ) : hooks.isError ? <QueryError error={hooks.error} retry={() => void hooks.refetch()} title="Could not load your webhooks" /> : !hooks.data?.endpoints.length ? (
         <Card>
           <EmptyState
             icon={<WebhookIcon className="size-6" strokeWidth={2.25} />}
@@ -136,10 +137,11 @@ export function WebhooksPage() {
               <CopyBlock label="Signing secret" text={secret} />
               <CopyBlock
                 label="Verify a request (Node.js)"
-                text={`// header Mechon-Signature: t=<unix>,v1=<hex>
+                text={`// header Hynexcloud-Signature: t=<unix>,v1=<hex>
 const [t, v1] = sig.split(',').map((p) => p.split('=')[1])
 const expected = crypto.createHmac('sha256', SECRET).update(\`\${t}.\${rawBody}\`).digest('hex')
-const ok = crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1)) && Date.now() / 1000 - t < 300`}
+const age = Date.now() / 1000 - Number(t)
+const ok = Number.isFinite(age) && age >= 0 && age < 300 && v1?.length === expected.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1))`}
               />
             </div>
           )}
@@ -182,10 +184,10 @@ function WebhookForm({ hook, events, onDone }: { hook?: Webhook; events: string[
     >
       <DialogHeader>
         <DialogTitle className="font-display text-[22px] font-bold">{hook ? 'Edit endpoint' : 'Add an endpoint'}</DialogTitle>
-        <DialogDescription>Mechon POSTs JSON to this URL. Answer with any 2xx within 15 seconds.</DialogDescription>
+        <DialogDescription>Hynexcloud POSTs JSON to this URL. Answer with any 2xx within 15 seconds.</DialogDescription>
       </DialogHeader>
       <Field label="URL" htmlFor="w-url">
-        <Input id="w-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://billing.example.com/hooks/mechon" className="font-mono text-[14px]" autoFocus />
+        <Input id="w-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://billing.example.com/hooks/hynexcloud" className="font-mono text-[14px]" autoFocus />
       </Field>
       <Field label="Description" htmlFor="w-desc">
         <Input id="w-desc" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Paymenter" />

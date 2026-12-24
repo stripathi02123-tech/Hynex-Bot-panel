@@ -20,8 +20,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/jub0t/mechon/internal/proto"
-	"github.com/jub0t/mechon/internal/runtime"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/runtime"
 )
 
 const token = "node-secret"
@@ -385,8 +385,8 @@ func TestAgentRejectsBadToken(t *testing.T) {
 // TestAgentDocker is the same flow against real Docker: the fake panel syncs one bot with a
 // deploy, and the agent fetches, installs, runs it and reports state and stats.
 func TestAgentDocker(t *testing.T) {
-	if os.Getenv("MECHON_TEST_DOCKER") != "1" || os.Geteuid() != 0 {
-		t.Skip("set MECHON_TEST_DOCKER=1 (as root, on Linux with Docker) to run")
+	if (os.Getenv("HYNEXCLOUD_TEST_DOCKER") != "1" && os.Getenv("MECHON_TEST_DOCKER") != "1") || os.Geteuid() != 0 {
+		t.Skip("set HYNEXCLOUD_TEST_DOCKER=1 (as root, on Linux with Docker) to run")
 	}
 	panel := newFakePanel(t)
 	art := tarGz(t, map[string]string{"run.sh": "echo agent-bot up; exec sleep 3600"})

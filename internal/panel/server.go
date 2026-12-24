@@ -1,4 +1,4 @@
-// Package panel is the HTTP side of the mechon binary: the JSON API under /api/v1, the agent
+// Package panel is the HTTP side of the Hynexcloud Bot Panel binary: the JSON API under /api/v1, the agent
 // endpoints under /agent/v1, and the embedded web UI for everything else.
 package panel
 
@@ -17,9 +17,9 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 
-	"github.com/jub0t/mechon/internal/config"
-	"github.com/jub0t/mechon/internal/db"
-	"github.com/jub0t/mechon/internal/secrets"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/config"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/secrets"
 )
 
 type Server struct {

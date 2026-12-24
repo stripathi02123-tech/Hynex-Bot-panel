@@ -9,7 +9,7 @@ import (
 	"io/fs"
 	"os"
 
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 // File manager for the Docker runtime. Everything works on the bot's loop-mounted volume

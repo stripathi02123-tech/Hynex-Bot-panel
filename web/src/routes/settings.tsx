@@ -1,8 +1,9 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound } from 'lucide-react'
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { Field, FormError } from '@/components/data/field'
+import { QueryError } from '@/components/data/query-error'
 import { Segmented } from '@/components/data/stat'
 import { Reveal } from '@/components/motion/reveal'
 import { Card, CardHeader } from '@/components/page/card'
@@ -34,14 +35,11 @@ export function SettingsPage() {
 function Branding() {
   const qc = useQueryClient()
   const s = useQuery({ queryKey: ['public-settings'], queryFn: api.publicSettings })
-  const [brand, setBrand] = useState('')
-  const [support, setSupport] = useState('')
-  useEffect(() => {
-    if (s.data) {
-      setBrand(s.data.brandName)
-      setSupport(s.data.supportUrl)
-    }
-  }, [s.data])
+  const [draft, setDraft] = useState<{ source: typeof s.data; brand: string; support: string } | null>(null)
+  const brand = draft?.source === s.data && draft ? draft.brand : s.data?.brandName ?? ''
+  const support = draft?.source === s.data && draft ? draft.support : s.data?.supportUrl ?? ''
+  const setBrand = (value: string) => setDraft({ source: s.data, brand: value, support })
+  const setSupport = (value: string) => setDraft({ source: s.data, brand, support: value })
   const save = useMutation({
     mutationFn: () => api.updateSettings({ brandName: brand, supportUrl: support }),
     onSuccess: (d) => {
@@ -60,13 +58,14 @@ function Branding() {
       >
         <p className="font-display text-[17px] font-bold">Branding</p>
         <Field label="Brand name" htmlFor="st-brand" hint="Your customers see it on the sign-in page and in the browser tab.">
-          <Input id="st-brand" value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Mechon" />
+          <Input id="st-brand" value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Hynexcloud Bot Panel" />
         </Field>
         <Field label="Support link" htmlFor="st-support" hint="Where “Contact support” goes. https:// or mailto:.">
           <Input id="st-support" value={support} onChange={(e) => setSupport(e.target.value)} placeholder="https://discord.gg/your-server" />
         </Field>
         <FormError error={save.error} />
-        <Button type="submit" disabled={save.isPending}>
+        {s.isError && <QueryError error={s.error} retry={() => void s.refetch()} title="Could not load branding settings" />}
+        <Button type="submit" disabled={save.isPending || s.isPending || s.isError}>
           Save
         </Button>
       </form>
@@ -118,14 +117,14 @@ function AuditLog() {
     <Card className="overflow-hidden">
       <CardHeader title="Audit log" />
       <div className="no-scrollbar overflow-x-auto px-6 pb-4">
-        <Segmented value={prefix} onChange={setPrefix} options={filters} />
+        <Segmented value={prefix} onChange={setPrefix} options={filters} label="Audit filters" />
       </div>
       {log.isPending ? (
         <div className="space-y-2 px-6 pb-5">
           <Skeleton className="h-12 rounded-[12px]" />
           <Skeleton className="h-12 rounded-[12px]" />
         </div>
-      ) : rows.length === 0 ? (
+      ) : log.isError ? <QueryError error={log.error} retry={() => void log.refetch()} title="Could not load the audit log" /> : rows.length === 0 ? (
         <p className="border-t px-6 py-10 text-center text-[14px] text-faint-foreground">Nothing recorded yet.</p>
       ) : (
         <ul>

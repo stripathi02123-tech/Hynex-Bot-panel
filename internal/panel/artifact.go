@@ -20,8 +20,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jub0t/mechon/internal/auth"
-	"github.com/jub0t/mechon/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/auth"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
 )
 
 // Uploads are normalised into one format before anything else sees them: a gzipped tar of plain
@@ -324,6 +324,7 @@ func (s *Server) serveArtifact(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 	w.Header().Set("Content-Type", "application/gzip")
-	w.Header().Set("X-Mechon-SHA256", sha)
+	w.Header().Set("X-Hynexcloud-SHA256", sha)
+	w.Header().Set("X-Mechon-SHA256", sha) // compatibility with older agents
 	http.ServeContent(w, r, sha+".tar.gz", time.Unix(0, 0), f)
 }

@@ -5,6 +5,7 @@ import { useNewParam } from '@/hooks/use-new-param'
 import { toast } from 'sonner'
 import { Field, FormError } from '@/components/data/field'
 import { EmptyState } from '@/components/data/stat'
+import { QueryError } from '@/components/data/query-error'
 import { Reveal } from '@/components/motion/reveal'
 import { Card } from '@/components/page/card'
 import { PageHeader } from '@/components/page/page-header'
@@ -41,7 +42,7 @@ export function PlansPage() {
             <Skeleton key={i} className="h-64 rounded-[20px]" />
           ))}
         </div>
-      ) : plans.data?.length ? (
+      ) : plans.isError ? <QueryError error={plans.error} retry={() => void plans.refetch()} title="Could not load your plans" /> : plans.data?.length ? (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {plans.data.map((p, i) => (
             <Reveal key={p.id} delay={0.04 * i}>

@@ -116,7 +116,7 @@ func validRef(s string) bool {
 
 // cloneToArtifact shallow-clones a branch or tag and stores its files as an artifact.
 func cloneToArtifact(ctx context.Context, dir, repoURL, ref, token string, limit int64) (artifact, gitSource, error) {
-	tmp, err := os.MkdirTemp("", "mechon-git-*")
+	tmp, err := os.MkdirTemp("", "hynexcloud-git-*")
 	if err != nil {
 		return artifact{}, gitSource{}, err
 	}

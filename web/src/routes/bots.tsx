@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bot as BotIcon, Check, ChevronRight, Plus } from 'lucide-react'
+import { Bot as BotIcon, Check, ChevronRight, Plus, Search } from 'lucide-react'
 import { type FormEvent, useCallback, useMemo, useState } from 'react'
 import { useNewParam } from '@/hooks/use-new-param'
 import { Link, useNavigate } from 'react-router'
@@ -8,6 +8,7 @@ import { Field, FormError } from '@/components/data/field'
 import { MiniBar } from '@/components/data/meter'
 import { BotStateBadge } from '@/components/data/state-badge'
 import { EmptyState } from '@/components/data/stat'
+import { QueryError } from '@/components/data/query-error'
 import { Reveal } from '@/components/motion/reveal'
 import { Card } from '@/components/page/card'
 import { PageHeader } from '@/components/page/page-header'
@@ -41,6 +42,8 @@ export function BotsPage({ title = 'Bots', description }: { title?: string; desc
   const me = useMe().data!
   const bots = useQuery({ queryKey: ['bots'], queryFn: () => api.bots(), refetchInterval: 5000 })
   const [creating, setCreating] = useState(false)
+  const [search, setSearch] = useState('')
+  const filtered = useMemo(() => (bots.data ?? []).filter((b) => `${b.name} ${b.owner.name} ${b.node.name} ${b.template}`.toLowerCase().includes(search.trim().toLowerCase())), [bots.data, search])
   useNewParam(useCallback(() => setCreating(true), []))
   const admin = me.role === 'admin'
 
@@ -57,7 +60,10 @@ export function BotsPage({ title = 'Bots', description }: { title?: string; desc
           }
         />
       </Reveal>
-      <BotList bots={bots.data} loading={bots.isPending} showOwner={admin} onCreate={() => setCreating(true)} />
+      {bots.isError ? <QueryError error={bots.error} retry={() => void bots.refetch()} title="Could not load your bots" /> : <>
+        {!!bots.data?.length && <div className="relative mb-5 max-w-sm"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint-foreground" aria-hidden /><Input aria-label="Search bots" placeholder="Search bots, owners or nodes" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" /></div>}
+        {search && !filtered.length && !!bots.data?.length ? <Card><EmptyState icon={<Search className="size-6" />} title="No matching bots" text="Try a different name, owner, node or template." action={<Button variant="outline" onClick={() => setSearch('')}>Clear search</Button>} /></Card> : <BotList bots={filtered} loading={bots.isPending} showOwner={admin} onCreate={() => setCreating(true)} />}
+      </>}
       <NewBotDialog open={creating} onOpenChange={setCreating} />
     </>
   )
@@ -182,6 +188,7 @@ function NewBotForm({ onDone }: { onDone: () => void }) {
   })
 
   if (subs.isPending || templates.isPending) return <Skeleton className="h-96 rounded-[20px]" />
+  if (subs.isError || templates.isError) return <QueryError error={(subs.error ?? templates.error)!} retry={() => { void subs.refetch(); void templates.refetch() }} title="Could not load bot setup" />
   if (!active.length)
     return (
       <EmptyState

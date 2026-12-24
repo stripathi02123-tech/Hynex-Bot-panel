@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 // inspectRaw returns docker inspect's full JSON for checking container settings.

@@ -19,8 +19,9 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/jub0t/mechon/internal/db"
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/auth"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
 // fakeAgent speaks the agent side of the protocol and records what the panel asks of it.
@@ -234,7 +235,11 @@ func TestHostingFlow(t *testing.T) {
 	}
 
 	node := mustDo(t, admin, ts, 201, "POST", "/api/v1/nodes", `{"name":"fra-1","region":"eu","memoryMb":4096,"cpuMillicores":4000,"diskMb":20480}`)
-	token := node["setup"].(map[string]any)["token"].(string)
+	setup := node["setup"].(map[string]any)
+	token := setup["token"].(string)
+	if !strings.HasPrefix(token, "hn_") || !strings.Contains(setup["command"].(string), "HYNEXCLOUD_NODE_TOKEN="+token) {
+		t.Fatalf("node setup is not branded: %v", setup)
+	}
 	agent := connectAgent(t, ts, token)
 	if sync := agent.next(proto.TypeSync); !strings.Contains(string(sync.Data), `"bots":[]`) {
 		t.Fatalf("first sync should be empty: %s", sync.Data)
@@ -307,7 +312,7 @@ func TestHostingFlow(t *testing.T) {
 	}
 
 	// The node fetches the artifact with its token; nobody else can.
-	get := func(tok string) (int, []byte) {
+	get := func(tok string) (int, []byte, http.Header) {
 		req, _ := http.NewRequest("GET", ts.URL+spec.ArtifactPath, nil)
 		if tok != "" {
 			req.Header.Set("Authorization", "Bearer "+tok)
@@ -318,20 +323,23 @@ func TestHostingFlow(t *testing.T) {
 		}
 		defer res.Body.Close()
 		b, _ := io.ReadAll(res.Body)
-		return res.StatusCode, b
+		return res.StatusCode, b, res.Header
 	}
-	code, art := get(token)
+	code, art, headers := get(token)
 	if code != 200 {
 		t.Fatalf("artifact fetch: %d", code)
+	}
+	if headers.Get("X-Hynexcloud-SHA256") != spec.ArtifactSHA256 || headers.Get("X-Mechon-SHA256") != spec.ArtifactSHA256 {
+		t.Fatalf("artifact checksum headers: %v", headers)
 	}
 	if names := tarNames(t, art); strings.Join(names, ",") != "index.js,package.json" {
 		t.Fatalf("artifact contents: %v", names)
 	}
-	if code, _ := get(""); code != 401 {
+	if code, _, _ := get(""); code != 401 {
 		t.Fatalf("artifact without token: %d", code)
 	}
 	other := mustDo(t, admin, ts, 201, "POST", "/api/v1/nodes", `{"name":"fra-2","memoryMb":4096,"cpuMillicores":4000,"diskMb":20480}`)
-	if code, _ := get(other["setup"].(map[string]any)["token"].(string)); code != 404 {
+	if code, _, _ := get(other["setup"].(map[string]any)["token"].(string)); code != 404 {
 		t.Fatalf("another node fetched this node's artifact: %d", code)
 	}
 
@@ -407,6 +415,18 @@ func TestHostingFlow(t *testing.T) {
 	}
 }
 
+func TestLegacyNodeToken(t *testing.T) {
+	ts, q := testServer(t)
+	token := "mn_" + auth.NewToken()
+	if _, err := q.CreateNode(context.Background(), db.CreateNodeParams{Name: "legacy", TokenHash: auth.HashToken(token), MemoryMb: 1024, CpuMillicores: 1000, DiskMb: 4096, Overcommit: 1}); err != nil {
+		t.Fatal(err)
+	}
+	agent := connectAgent(t, ts, token)
+	if sync := agent.next(proto.TypeSync); !strings.Contains(string(sync.Data), `"bots":[]`) {
+		t.Fatalf("legacy node sync: %s", sync.Data)
+	}
+}
+
 func TestAPIKeys(t *testing.T) {
 	ts, q := testServer(t)
 	createUser(t, q, "a@example.com", "a-long-password", db.UserRoleUser)
@@ -416,7 +436,7 @@ func TestAPIKeys(t *testing.T) {
 	}
 	key := mustDo(t, c, ts, 201, "POST", "/api/v1/me/keys", `{"name":"ci","scopes":["bots:read"]}`)
 	secret := key["secret"].(string)
-	if !strings.HasPrefix(secret, "mk_") {
+	if !strings.HasPrefix(secret, "hx_") {
 		t.Fatalf("key format: %s", secret)
 	}
 	if keys := doList(t, c, ts, "/api/v1/me/keys"); len(keys) != 1 || keys[0]["secret"] != nil {
@@ -438,6 +458,20 @@ func TestAPIKeys(t *testing.T) {
 	if code := call("GET", "/api/v1/bots", ""); code != 200 {
 		t.Fatalf("read with a read key: %d", code)
 	}
+	legacy := legacyAPIKeyPrefix + auth.NewToken()
+	user, err := q.GetUserByEmail(context.Background(), "a@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := q.CreateAPIKey(context.Background(), db.CreateAPIKeyParams{UserID: user.ID, Name: "legacy", Prefix: legacy[:10], Hash: auth.HashToken(legacy), Scopes: []string{ScopeRead}}); err != nil {
+		t.Fatal(err)
+	}
+	old := secret
+	secret = legacy
+	if code := call("GET", "/api/v1/bots", ""); code != 200 {
+		t.Fatalf("legacy read key: %d", code)
+	}
+	secret = old
 	if code := call("POST", "/api/v1/bots", `{}`); code != 403 {
 		t.Fatalf("write with a read key: %d", code)
 	}

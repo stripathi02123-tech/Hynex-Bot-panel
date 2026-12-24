@@ -7,12 +7,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/jub0t/mechon/internal/auth"
-	"github.com/jub0t/mechon/internal/db"
-	"github.com/jub0t/mechon/internal/proto"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/auth"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/proto"
 )
 
-const nodeTokenPrefix = "mn_"
+const nodeTokenPrefix = "hn_"
 
 type capacityJSON struct {
 	MemoryMB      int32 `json:"memoryMb"`
@@ -116,8 +116,8 @@ func (s *Server) setupFor(token string) agentSetup {
 	return agentSetup{
 		Token:    token,
 		PanelURL: url,
-		Command: "curl -fsSL https://raw.githubusercontent.com/jub0t/mechon/main/scripts/install-agent.sh | sudo MECHON_PANEL_URL=" +
-			url + " MECHON_NODE_TOKEN=" + token + " sh",
+		Command: "curl -fsSL https://raw.githubusercontent.com/stripathi02123-tech/Hynex-Bot-panel/main/scripts/install-agent.sh | sudo HYNEXCLOUD_PANEL_URL=" +
+			url + " HYNEXCLOUD_NODE_TOKEN=" + token + " sh",
 	}
 }
 

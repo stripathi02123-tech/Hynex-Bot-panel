@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { ArrowRight, Bot, Cloud, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react'
 import { motion, useAnimationControls, useReducedMotion } from 'motion/react'
 import { type FormEvent, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
@@ -12,16 +12,13 @@ import { Label } from '@/components/ui/label'
 import { useQuery } from '@tanstack/react-query'
 import { ApiError, api } from '@/lib/api'
 import { useLogin, useMe } from '@/lib/auth'
-
-/** Only same-site paths are followed after sign-in, so ?next= cannot bounce users off-site. */
-function safeNext(raw: string | null) {
-  return raw && raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\') ? raw : '/'
-}
+import { BRAND_HOME, BRAND_NAME, displayBrand } from '@/lib/brand'
+import { safeNext } from '@/lib/paths'
 
 export function LoginPage() {
   const me = useMe()
   const site = useQuery({ queryKey: ['public-settings'], queryFn: api.publicSettings, staleTime: 5 * 60_000 })
-  const brand = site.data?.brandName || 'Mechon'
+  const brand = displayBrand(site.data?.brandName)
   const login = useLogin()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -51,21 +48,32 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-svh flex-col overflow-hidden">
-      <div className="absolute inset-0 [mask-image:radial-gradient(ellipse_80%_70%_at_50%_45%,black_35%,transparent_85%)]">
+    <div className="relative isolate flex min-h-svh flex-col overflow-hidden">
+      <a href="#main-content" className="sr-only fixed left-4 top-4 z-50 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground focus:not-sr-only">Skip to content</a>
+      <div className="pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_75%_65%_at_28%_55%,black_15%,transparent_85%)]">
         <SlatField />
       </div>
 
-      <header className="relative flex items-center justify-between px-5 py-5 sm:px-8">
-        {site.data?.brandName ? <span className="font-display text-[19px] font-bold tracking-[-0.02em]">{site.data.brandName}</span> : <Logo />}
+      <header className="relative flex items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
+        <Logo name={brand} />
         <ThemeToggle />
       </header>
 
-      <main className="relative flex flex-1 items-center justify-center px-4 pb-16">
-        <Reveal y={18} className="w-full max-w-[440px]">
-          <motion.div animate={shake} className="glass rounded-[30px] px-6 py-9 sm:px-10 sm:py-11">
-            <h1 className="text-display text-[clamp(2.4rem,2rem+1.6vw,3rem)]">Welcome back.</h1>
-            <p className="mt-3 text-[15.5px] text-muted-foreground">Sign in to {brand} to run your bots.</p>
+      <main id="main-content" tabIndex={-1} className="relative mx-auto grid w-full max-w-[1180px] flex-1 items-center gap-12 px-5 pb-12 pt-7 sm:px-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-20 lg:px-12 lg:pb-16 lg:pt-0">
+        <section className="hidden lg:block" aria-label="About Hynexcloud Bot Panel">
+          <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand/35 bg-brand-soft px-3 py-1.5 text-[12px] font-semibold tracking-[0.08em] text-brand-text uppercase"><Cloud className="size-4" aria-hidden /> Built for always-on bots</p>
+          <h2 className="max-w-[10ch] text-display text-[clamp(2.8rem,3.8vw,4.5rem)] leading-[1.04]">Give your bots <span className="text-brand-text">room to run.</span></h2>
+          <p className="mt-6 max-w-[36ch] text-[17px] leading-relaxed text-muted-foreground">Deploy, monitor and manage Discord bots from one self-hosted workspace. Your infrastructure, your rules.</p>
+          <div className="mt-10 flex flex-wrap gap-3 text-[13px] font-semibold text-muted-foreground">
+            <span className="inline-flex items-center gap-2"><ShieldCheck className="size-4 text-brand-text" aria-hidden /> Isolated by default</span>
+            <span className="inline-flex items-center gap-2"><Bot className="size-4 text-brand-text" aria-hidden /> Made for Discord</span>
+          </div>
+        </section>
+        <Reveal y={18} className="mx-auto w-full max-w-[440px] lg:mx-0">
+          <motion.div animate={shake} className="glass rounded-[28px] border border-border px-6 py-8 sm:px-9 sm:py-10">
+            <p className="mb-3 text-[12px] font-semibold tracking-[0.12em] text-brand-text uppercase">{brand === BRAND_NAME ? 'Your control center' : brand}</p>
+            <h1 className="text-display text-[clamp(2.25rem,2rem+1.2vw,2.8rem)] leading-tight">Welcome back.</h1>
+            <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">Sign in to {brand} to run your bots.</p>
 
             <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
               <div className="space-y-2">
@@ -76,12 +84,15 @@ export function LoginPage() {
                   id="email"
                   type="email"
                   autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   autoFocus
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   aria-invalid={error?.code === 'bad_credentials' || undefined}
+                  aria-describedby={error?.code === 'bad_credentials' ? 'login-error' : undefined}
                 />
               </div>
 
@@ -103,21 +114,25 @@ export function LoginPage() {
                     onKeyUp={(e) => setCapsLock(e.getModifierState('CapsLock'))}
                     className="pr-11"
                     aria-invalid={error?.code === 'bad_credentials' || undefined}
+                    aria-describedby={error?.code === 'bad_credentials' ? 'login-error' : undefined}
                   />
                   <button
                     type="button"
                     onClick={() => setReveal((r) => !r)}
                     aria-label={reveal ? 'Hide password' : 'Show password'}
-                    className="absolute top-1/2 right-1.5 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-faint-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+                    aria-pressed={reveal}
+                    className="absolute top-1/2 right-0.5 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
                   >
                     {reveal ? <EyeOff className="size-[17px]" /> : <Eye className="size-[17px]" />}
                   </button>
                 </div>
               </div>
 
-              <div aria-live="polite" className="min-h-0">
+              <div aria-live="polite" aria-atomic="true" className="min-h-0">
                 {error && (
                   <motion.p
+                    id="login-error"
+                    role="alert"
                     initial={reduce ? false : { opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                     className="rounded-[12px] bg-danger-soft px-3.5 py-2.5 text-[14px] font-medium text-danger"
@@ -155,8 +170,8 @@ export function LoginPage() {
 
       <footer className="relative px-5 pb-6 text-center text-[12.5px] text-faint-foreground">
         Powered by{' '}
-        <a href="https://github.com/jub0t/mechon" target="_blank" rel="noreferrer" className="font-semibold text-muted-foreground hover:text-foreground">
-          Mechon
+        <a href={BRAND_HOME} target="_blank" rel="noreferrer" className="font-semibold text-muted-foreground hover:text-brand-text focus-visible:text-brand-text">
+          Hynexcloud Bot Panel
         </a>
       </footer>
     </div>

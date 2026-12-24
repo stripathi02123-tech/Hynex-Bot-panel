@@ -7,6 +7,7 @@ import { Meter } from '@/components/data/meter'
 import { Field, FormError } from '@/components/data/field'
 import { Pill } from '@/components/data/state-badge'
 import { EmptyState } from '@/components/data/stat'
+import { QueryError } from '@/components/data/query-error'
 import { Reveal } from '@/components/motion/reveal'
 import { Card } from '@/components/page/card'
 import { PageHeader } from '@/components/page/page-header'
@@ -41,7 +42,7 @@ export function NodesPage() {
       <Reveal>
         <PageHeader
           title="Nodes"
-          description="The servers your bots run on. Each runs the Mechon agent next to Docker and dials out to this panel, so no ports need opening."
+          description="The servers your bots run on. Each runs the Hynexcloud agent next to Docker and dials out to this panel, so no ports need opening."
           actions={
             <Button onClick={() => setEditing('new')}>
               <Plus strokeWidth={2.25} /> Add node
@@ -56,7 +57,7 @@ export function NodesPage() {
             <Skeleton key={i} className="h-72 rounded-[20px]" />
           ))}
         </div>
-      ) : nodes.data?.length ? (
+      ) : nodes.isError ? <QueryError error={nodes.error} retry={() => void nodes.refetch()} title="Could not load your nodes" /> : nodes.data?.length ? (
         <div className="grid gap-5 lg:grid-cols-2">
           {nodes.data.map((n, i) => (
             <Reveal key={n.id} delay={0.04 * i}>
@@ -275,19 +276,19 @@ function NodeForm({ node, onDone }: { node?: Node; onDone: (s?: { name: string; 
 }
 
 function SetupView({ name, setup }: { name: string; setup: AgentSetup }) {
-  const manual = `# /etc/mechon/agent.env  (chmod 600)
-MECHON_PANEL_URL=${setup.panelUrl}
-MECHON_NODE_TOKEN=${setup.token}
+  const manual = `# /etc/hynexcloud/agent.env  (chmod 600)
+HYNEXCLOUD_PANEL_URL=${setup.panelUrl}
+HYNEXCLOUD_NODE_TOKEN=${setup.token}
 
-# /etc/systemd/system/mechon-agent.service
+# /etc/systemd/system/hynexcloud-agent.service
 [Unit]
-Description=Mechon agent
+Description=Hynexcloud Bot Panel agent
 After=docker.service network-online.target
 Requires=docker.service
 
 [Service]
-EnvironmentFile=/etc/mechon/agent.env
-ExecStart=/usr/local/bin/mechon-agent
+EnvironmentFile=/etc/hynexcloud/agent.env
+ExecStart=/usr/local/bin/hynexcloud-agent
 Restart=always
 RestartSec=3
 
@@ -305,7 +306,7 @@ WantedBy=multi-user.target`
       <details className="group">
         <summary className="cursor-pointer text-[13.5px] font-semibold text-muted-foreground hover:text-foreground">Install by hand instead</summary>
         <div className="mt-3">
-          <CopyBlock label="Put the mechon-agent binary in /usr/local/bin, then" text={manual} />
+          <CopyBlock label="Put the hynexcloud-agent binary in /usr/local/bin, then" text={manual} />
         </div>
       </details>
       <p className="text-[13px] text-muted-foreground">The node turns online on this page as soon as the agent connects.</p>

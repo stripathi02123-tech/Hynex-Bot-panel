@@ -11,14 +11,15 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jub0t/mechon/internal/auth"
-	"github.com/jub0t/mechon/internal/db"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/auth"
+	"github.com/stripathi02123-tech/Hynex-Bot-panel/internal/db"
 )
 
 const (
-	sessionCookie = "mechon_session"
-	sessionTTL    = 30 * 24 * time.Hour
-	touchEvery    = time.Hour // extend the sliding expiry at most this often, not on every request
+	sessionCookie       = "hynexcloud_session"
+	legacySessionCookie = "mechon_session"
+	sessionTTL          = 30 * 24 * time.Hour
+	touchEvery          = time.Hour // extend the sliding expiry at most this often, not on every request
 )
 
 // API key scopes. Cookie sessions have every scope their role allows.
@@ -56,7 +57,7 @@ func currentPrincipal(r *http.Request) *principal {
 }
 
 // loadPrincipal attaches the caller, if any, to the request context: an API key from
-// "Authorization: Bearer mk_…" or else the session cookie.
+// "Authorization: Bearer hx_…" (or legacy mk_…) or else the session cookie.
 func (s *Server) loadPrincipal(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
@@ -70,6 +71,9 @@ func (s *Server) loadPrincipal(next http.Handler) http.Handler {
 		}
 
 		c, err := r.Cookie(sessionCookie)
+		if err != nil || c.Value == "" {
+			c, err = r.Cookie(legacySessionCookie)
+		}
 		if err != nil || c.Value == "" {
 			next.ServeHTTP(w, r)
 			return
@@ -91,6 +95,9 @@ func (s *Server) loadPrincipal(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		if c.Name == legacySessionCookie {
+			s.setCookie(w, c.Value, row.ExpiresAt)
+		}
 		if now := s.now(); now.Sub(row.LastSeenAt) > touchEvery {
 			exp := now.Add(sessionTTL)
 			if err := s.q.TouchSession(r.Context(), db.TouchSessionParams{TokenHash: hash, ExpiresAt: exp}); err != nil {
@@ -106,7 +113,7 @@ func (s *Server) loadPrincipal(next http.Handler) http.Handler {
 var errBadKey = &apiError{http.StatusUnauthorized, "bad_api_key", "That API key is not valid."}
 
 func (s *Server) principalFromKey(ctx context.Context, key string) (*principal, error) {
-	if !strings.HasPrefix(key, apiKeyPrefix) {
+	if !strings.HasPrefix(key, apiKeyPrefix) && !strings.HasPrefix(key, legacyAPIKeyPrefix) {
 		return nil, errBadKey
 	}
 	row, err := s.q.GetAPIKeyUser(ctx, auth.HashToken(key))
@@ -164,8 +171,10 @@ func (s *Server) setCookie(w http.ResponseWriter, token string, expires time.Tim
 }
 
 func (s *Server) clearCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
-		Name: sessionCookie, Value: "", Path: "/", MaxAge: -1,
-		HttpOnly: true, Secure: s.cfg.SecureCookies(), SameSite: http.SameSiteLaxMode,
-	})
+	for _, name := range []string{sessionCookie, legacySessionCookie} {
+		http.SetCookie(w, &http.Cookie{
+			Name: name, Value: "", Path: "/", MaxAge: -1,
+			HttpOnly: true, Secure: s.cfg.SecureCookies(), SameSite: http.SameSiteLaxMode,
+		})
+	}
 }

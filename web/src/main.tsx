@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode, type ReactNode } from 'react'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { StrictMode, type ReactNode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Mark } from '@/components/brand/logo'
@@ -7,8 +7,9 @@ import { AppShell } from '@/components/shell/app-shell'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { ApiError, type User } from '@/lib/api'
+import { api, ApiError, type User } from '@/lib/api'
 import { useMe } from '@/lib/auth'
+import { BRAND_NAME, displayBrand } from '@/lib/brand'
 import { AccountPage } from '@/routes/account'
 import { BotPage } from '@/routes/bot'
 import { BotsPage } from '@/routes/bots'
@@ -31,6 +32,14 @@ const queryClient = new QueryClient({
     },
   },
 })
+
+function BrandSync() {
+  const site = useQuery({ queryKey: ['public-settings'], queryFn: api.publicSettings, staleTime: 5 * 60_000 })
+  useEffect(() => {
+    document.title = displayBrand(site.data?.brandName) || BRAND_NAME
+  }, [site.data?.brandName])
+  return null
+}
 
 function Splash() {
   return (
@@ -85,6 +94,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={300}>
+        <BrandSync />
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<LoginPage />} />

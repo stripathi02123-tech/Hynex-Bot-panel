@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react'
 
 // Whether the desktop sidebar is folded to an icon rail. Remembered per browser.
-const KEY = 'mechon-sidebar'
+const KEY = 'hynexcloud-sidebar'
 const listeners = new Set<() => void>()
 
 let collapsed = (() => {
   try {
-    return localStorage.getItem(KEY) === 'collapsed'
+    return (localStorage.getItem(KEY) ?? localStorage.getItem('mechon-sidebar')) === 'collapsed'
   } catch {
     return false
   }

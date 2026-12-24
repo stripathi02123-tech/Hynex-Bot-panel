@@ -3,8 +3,8 @@ import { spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 const [url, out, w = '1600', h = '940', waitMs = '3500', mx, my] = process.argv.slice(2)
 const port = 9333
-const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
-  '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${process.env.TMPDIR || '/tmp'}/mechon-shot-chrome`,
+const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
+  '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${process.env.TMPDIR || '/tmp'}/hynexcloud-shot-chrome`,
   '--hide-scrollbars', `--window-size=${w},${h}`, 'about:blank'], { stdio: 'ignore' })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let target
@@ -27,7 +27,7 @@ if (process.env.LOGIN) {
   // Reuse the profile's session; sign in only when there is none (sign-in is rate-limited).
   const me = await send('Runtime.evaluate', { awaitPromise: true, expression: `fetch('/api/v1/me').then(r=>r.status)` })
   if (me.result?.result?.value !== 200)
-    await send('Runtime.evaluate', { awaitPromise: true, expression: `fetch('/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'${process.env.EMAIL || 'admin@mechon.test'}',password:'${process.env.PASSWORD || 'dev-password-123'}'})}).then(r=>r.status)` })
+    await send('Runtime.evaluate', { awaitPromise: true, expression: `fetch('/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'${process.env.EMAIL || 'admin@hynexcloud.test'}',password:'${process.env.PASSWORD || 'dev-password-123'}'})}).then(r=>r.status)` })
 }
 if (process.env.PRESET) await send('Runtime.evaluate', { expression: process.env.PRESET })
 await send('Page.navigate', { url })

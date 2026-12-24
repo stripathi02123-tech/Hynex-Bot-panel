@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -5,7 +6,8 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { Logo, Mark } from '@/components/brand/logo'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import type { User } from '@/lib/api'
+import { api, type User } from '@/lib/api'
+import { displayBrand } from '@/lib/brand'
 import { activeHref, navFor } from '@/lib/nav'
 import { toggleSidebar, useSidebarCollapsed } from '@/lib/sidebar'
 import { cn } from '@/lib/utils'
@@ -34,6 +36,8 @@ function RailButton({ label, onClick, children }: { label: string; onClick: () =
 export function AppShell({ user }: { user: User }) {
   const [paletteOpen, setPaletteOpen] = useCommandPalette()
   const collapsed = useSidebarCollapsed()
+  const site = useQuery({ queryKey: ['public-settings'], queryFn: api.publicSettings, staleTime: 5 * 60_000 })
+  const brand = displayBrand(site.data?.brandName)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() === 'b' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
@@ -58,6 +62,7 @@ export function AppShell({ user }: { user: User }) {
 
   return (
     <div className="flex h-svh overflow-hidden">
+      <a href="#main-content" className="sr-only fixed left-4 top-4 z-50 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground focus:not-sr-only">Skip to content</a>
       <motion.aside
         initial={false}
         animate={{ width: collapsed ? 76 : 264 }}
@@ -67,7 +72,7 @@ export function AppShell({ user }: { user: User }) {
       >
         {collapsed ? (
           <div className="flex flex-col items-center gap-2">
-            <Link to="/" aria-label="Mechon home">
+            <Link to="/" aria-label={`${brand} home`}>
               <Mark className="size-8" />
             </Link>
             <RailButton label={`Expand sidebar (${isMac ? '⌘' : 'Ctrl'} B)`} onClick={toggleSidebar}>
@@ -76,8 +81,8 @@ export function AppShell({ user }: { user: User }) {
           </div>
         ) : (
           <div className="flex items-center justify-between pl-2">
-            <Link to="/" aria-label="Mechon home">
-              <Logo />
+            <Link to="/" aria-label={`${brand} home`}>
+              <Logo name={brand} />
             </Link>
             <div className="flex items-center">
               <ThemeToggle />
@@ -124,7 +129,7 @@ export function AppShell({ user }: { user: User }) {
         >
           {user.role === 'admin' ? 'Hosting' : 'Workspace'}
         </p>
-        <nav className="flex flex-col gap-0.5">
+        <nav aria-label="Main navigation" className="flex flex-col gap-0.5">
           {items.map((item) => {
             const active = item.href === current
             const link = (
@@ -136,14 +141,14 @@ export function AppShell({ user }: { user: User }) {
                 className={cn(
                   'relative flex h-10 items-center gap-3 rounded-[12px] text-[14.5px] font-medium whitespace-nowrap transition-colors',
                   collapsed ? 'w-12 justify-center' : 'px-3',
-                  active ? 'text-background' : 'text-muted-foreground hover:bg-surface-2 hover:text-foreground',
+                  active ? 'text-brand-foreground' : 'text-muted-foreground hover:bg-surface-2 hover:text-foreground',
                 )}
               >
                 {/* The active pill slides between items instead of jumping. */}
                 {active && (
                   <motion.span
                     layoutId="nav-pill"
-                    className="absolute inset-0 rounded-[12px] bg-foreground"
+                    className="absolute inset-0 rounded-[12px] bg-brand"
                     transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 40 }}
                   />
                 )}
@@ -176,8 +181,8 @@ export function AppShell({ user }: { user: User }) {
         {/* Mobile top bar and scrolling nav */}
         <header className="z-30 shrink-0 border-b bg-surface lg:hidden">
           <div className="flex h-14 items-center justify-between px-4">
-            <Link to="/" aria-label="Mechon home">
-              <Logo />
+            <Link to="/" aria-label={`${brand} home`}>
+              <Logo name={brand} />
             </Link>
             <div className="flex items-center gap-1">
               <button
@@ -191,7 +196,7 @@ export function AppShell({ user }: { user: User }) {
               <ThemeToggle />
             </div>
           </div>
-          <nav className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-2">
+          <nav aria-label="Main navigation" className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-2">
             {items.map((item) => {
               const active = item.href === current
               return (
@@ -201,7 +206,7 @@ export function AppShell({ user }: { user: User }) {
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[14px] font-medium transition-colors',
-                    active ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-surface-2 hover:text-foreground',
+                    active ? 'bg-brand text-brand-foreground' : 'text-muted-foreground hover:bg-surface-2 hover:text-foreground',
                   )}
                 >
                   <item.icon className="size-4" strokeWidth={2.25} aria-hidden />
@@ -212,7 +217,7 @@ export function AppShell({ user }: { user: User }) {
           </nav>
         </header>
 
-        <main ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
+        <main id="main-content" ref={scroller} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={pathname}

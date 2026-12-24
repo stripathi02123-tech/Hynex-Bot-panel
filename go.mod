@@ -1,4 +1,4 @@
-module github.com/jub0t/mechon
+module github.com/stripathi02123-tech/Hynex-Bot-panel
 
 go 1.26.0
 

@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Field, FormError } from '@/components/data/field'
 import { Pill } from '@/components/data/state-badge'
 import { EmptyState } from '@/components/data/stat'
+import { QueryError } from '@/components/data/query-error'
 import { Reveal } from '@/components/motion/reveal'
 import { Card } from '@/components/page/card'
 import { PageHeader } from '@/components/page/page-header'
@@ -76,7 +77,7 @@ export function UsersPage() {
                 <Skeleton key={i} className="h-12 rounded-[12px]" />
               ))}
             </div>
-          ) : !users.data?.length ? (
+          ) : users.isError ? <QueryError error={users.error} retry={() => void users.refetch()} title="Could not load your users" /> : !users.data?.length ? (
             <EmptyState icon={<UsersIcon className="size-6" />} title="No users yet" />
           ) : (
             <div className="overflow-x-auto">

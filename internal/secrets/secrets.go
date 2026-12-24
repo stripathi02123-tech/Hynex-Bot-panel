@@ -12,7 +12,7 @@ import (
 
 type Box struct{ aead cipher.AEAD }
 
-// NewKey returns a fresh key, base64 encoded, for MECHON_SECRET_KEY.
+// NewKey returns a fresh key, base64 encoded, for HYNEXCLOUD_SECRET_KEY.
 func NewKey() string {
 	k := make([]byte, 32)
 	if _, err := rand.Read(k); err != nil {
@@ -25,7 +25,7 @@ func NewKey() string {
 func Open(key string) (*Box, error) {
 	raw, err := base64.StdEncoding.DecodeString(key)
 	if err != nil || len(raw) != 32 {
-		return nil, errors.New("MECHON_SECRET_KEY must be 32 random bytes, base64 encoded (generate one with `mechon keygen`)")
+		return nil, errors.New("HYNEXCLOUD_SECRET_KEY must be 32 random bytes, base64 encoded (generate one with `hynexcloud keygen`)")
 	}
 	block, err := aes.NewCipher(raw)
 	if err != nil {

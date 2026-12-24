@@ -1,4 +1,4 @@
-// Package web embeds the built React app (web/dist) into the mechon binary.
+// Package web embeds the built React app (web/dist) into the Hynexcloud binary.
 // Build it with `make web` first; without it the panel serves a short notice instead of the UI.
 package web
 
