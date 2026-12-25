@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { QueryCache, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { StrictMode, type ReactNode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { api, ApiError, type User } from '@/lib/api'
-import { useMe } from '@/lib/auth'
+import { meKey, useMe } from '@/lib/auth'
 import { BRAND_NAME, displayBrand } from '@/lib/brand'
 import { AccountPage } from '@/routes/account'
 import { BotPage } from '@/routes/bot'
@@ -24,6 +24,14 @@ import { OverviewPage } from '@/routes/overview'
 import './index.css'
 
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      if (error instanceof ApiError && error.status === 401 && error.code === 'unauthorized' && query.queryKey[0] !== meKey[0]) {
+        // The login response can leave a fresh user in cache while the browser drops the session cookie.
+        void queryClient.invalidateQueries({ queryKey: meKey }, { cancelRefetch: false })
+      }
+    },
+  }),
   defaultOptions: {
     queries: {
       // Auth failures are answered by the guard, not retried.

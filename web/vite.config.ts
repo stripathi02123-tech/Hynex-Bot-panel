@@ -2,21 +2,19 @@ import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type ProxyOptions } from 'vite'
+import { panelOrigin, previewSessionCookies } from './preview-proxy.ts'
 
 const apiProxy: ProxyOptions = {
   target: 'http://127.0.0.1:8080',
   changeOrigin: true,
   configure(proxy) {
     proxy.on('proxyReq', (proxyReq, req) => {
-      const origin = req.headers.origin
-      if (!origin) return
-      try {
-        const host = new URL(origin).host
-        const forwarded = req.headers['x-forwarded-host']
-        const sameHost = host === req.headers.host || (typeof forwarded === 'string' && host === forwarded.split(',')[0].trim())
-        const preview = host.endsWith('.e2b.app') && req.headers['sec-fetch-site'] === 'same-origin'
-        if (sameHost || preview) proxyReq.setHeader('Origin', 'http://localhost:5173')
-      } catch { /* Keep invalid origins for the panel to reject. */ }
+      const origin = panelOrigin(req.headers)
+      if (origin) proxyReq.setHeader('Origin', origin)
+    })
+    proxy.on('proxyRes', (proxyRes, req) => {
+      const cookies = previewSessionCookies(req.headers, proxyRes.headers['set-cookie'])
+      if (cookies) proxyRes.headers['set-cookie'] = cookies
     })
   },
 }
