@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"net/url"
+	"testing"
+)
 
 func TestEnvPrefersHynexcloudAndFallsBackToLegacy(t *testing.T) {
 	t.Setenv("HYNEXCLOUD_TEST_EXAMPLE", "")
@@ -15,6 +18,26 @@ func TestEnvPrefersHynexcloudAndFallsBackToLegacy(t *testing.T) {
 	t.Setenv("HYNEXCLOUD_TEST_EXAMPLE", "current")
 	if got := Env("TEST_EXAMPLE", "default"); got != "current" {
 		t.Fatalf("current = %q", got)
+	}
+}
+
+func TestEmbeddedSessionsAreOptInOutsideLocalhost(t *testing.T) {
+	for _, raw := range []string{"http://localhost:5173", "http://127.0.0.1:5173", "http://[::1]:5173"} {
+		u, _ := url.Parse(raw)
+		if !(Panel{PublicURL: u}).AllowsEmbeddedSessions() {
+			t.Fatalf("localhost should allow embedded sessions: %s", raw)
+		}
+	}
+	u, _ := url.Parse("https://panel.example.com")
+	if (Panel{PublicURL: u}).AllowsEmbeddedSessions() || !(Panel{PublicURL: u, EmbeddedSessions: true}).AllowsEmbeddedSessions() {
+		t.Fatal("remote embedded sessions must be explicitly enabled")
+	}
+	t.Setenv("HYNEXCLOUD_DATABASE_URL", "postgres://example")
+	t.Setenv("HYNEXCLOUD_SECRET_KEY", "example")
+	t.Setenv("HYNEXCLOUD_PUBLIC_URL", "https://panel.example.com")
+	t.Setenv("HYNEXCLOUD_EMBEDDED_SESSIONS", "true")
+	if cfg, err := LoadPanel(); err != nil || !cfg.AllowsEmbeddedSessions() {
+		t.Fatalf("explicit opt-in: %+v %v", cfg, err)
 	}
 }
 

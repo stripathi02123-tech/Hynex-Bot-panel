@@ -61,7 +61,7 @@ HYNEXCLOUD_LISTEN=127.0.0.1:8080
 HYNEXCLOUD_TRUST_PROXY=true
 ```
 
-Use `HYNEXCLOUD_DATA_DIR=/var/lib/hynexcloud-panel` rather than `/var/lib/hynexcloud`, because the agent uses the latter by default if a node runs on the same server. Lock the file down:
+Use `HYNEXCLOUD_DATA_DIR=/var/lib/hynexcloud-panel` rather than `/var/lib/hynexcloud`, because the agent uses the latter by default if a node runs on the same server. Embedded browser sessions are enabled automatically for localhost development; set `HYNEXCLOUD_EMBEDDED_SESSIONS=true` only if you intentionally embed a trusted preview on another host and its browser blocks cookies. Lock the file down:
 
 ```bash
 sudo install -d -m 0750 -o root -g hynexcloud /etc/hynexcloud

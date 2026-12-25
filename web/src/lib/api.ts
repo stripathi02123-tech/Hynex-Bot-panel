@@ -1,5 +1,6 @@
 // Typed client for /api/v1. Every error the server sends has the shape
 // {"error": {"code", "message"}}; it surfaces here as an ApiError.
+import { clearPreviewSession, previewSessionHeaders, previewSessionMode, rememberPreviewSession } from './preview-session.ts'
 
 export class ApiError extends Error {
   status: number
@@ -14,11 +15,15 @@ export class ApiError extends Error {
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response
   const isForm = body instanceof FormData
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
+  if (path === '/auth/login' && previewSessionMode()) headers['X-Hynexcloud-Session-Mode'] = 'embedded'
+  if (path !== '/auth/login' && path !== '/health' && path !== '/settings/public') Object.assign(headers, previewSessionHeaders())
   try {
     res = await fetch(`/api/v1${path}`, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined || isForm ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
@@ -28,6 +33,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const data = await res.json().catch(() => null)
   if (!res.ok) {
     const e = data?.error
+    if (path === '/me' && res.status === 401 && e?.code === 'unauthorized') clearPreviewSession()
     throw new ApiError(res.status, e?.code ?? 'unknown', e?.message ?? `Request failed (${res.status}).`)
   }
   if (data === null && !res.headers.get('content-type')?.includes('application/json')) {
@@ -251,8 +257,14 @@ export type SiteSettings = { brandName: string; supportUrl: string }
 
 export const api = {
   health: () => get<{ status: string }>('/health'),
-  login: (email: string, password: string) => post<User>('/auth/login', { email, password }),
-  logout: () => post<void>('/auth/logout'),
+  login: async (email: string, password: string) => {
+    const { sessionToken, ...user } = await post<User & { sessionToken?: string }>('/auth/login', { email, password })
+    rememberPreviewSession(sessionToken)
+    return user
+  },
+  logout: async () => {
+    try { await post<void>('/auth/logout') } finally { clearPreviewSession() }
+  },
 
   me: () => get<User>('/me'),
   updateMe: (b: { name: string; email: string }) => patch<User>('/me', b),

@@ -18,6 +18,9 @@ import (
 const (
 	sessionCookie       = "hynexcloud_session"
 	legacySessionCookie = "mechon_session"
+	sessionHeader       = "X-Hynexcloud-Session"
+	sessionModeHeader   = "X-Hynexcloud-Session-Mode"
+	sessionTokenLength  = 43 // 32 random bytes encoded as unpadded base64url
 	sessionTTL          = 30 * 24 * time.Hour
 	touchEvery          = time.Hour // extend the sliding expiry at most this often, not on every request
 )
@@ -74,40 +77,58 @@ func (s *Server) loadPrincipal(next http.Handler) http.Handler {
 		if err != nil || c.Value == "" {
 			c, err = r.Cookie(legacySessionCookie)
 		}
-		if err != nil || c.Value == "" {
-			next.ServeHTTP(w, r)
-			return
-		}
-		hash := auth.HashToken(c.Value)
-		row, err := s.q.GetSessionUser(r.Context(), hash)
-		if errors.Is(err, pgx.ErrNoRows) {
+		if err == nil && c.Value != "" {
+			p, found, err := s.sessionPrincipal(w, r, c.Value, c.Name == legacySessionCookie)
+			if err != nil {
+				writeError(w, r, err)
+				return
+			}
+			if found {
+				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, p)))
+				return
+			}
 			s.clearCookie(w)
-			next.ServeHTTP(w, r)
-			return
 		}
-		if err != nil {
-			writeError(w, r, err)
-			return
-		}
-		if row.User.SuspendedAt != nil {
-			_ = s.q.DeleteSession(r.Context(), hash)
-			s.clearCookie(w)
-			next.ServeHTTP(w, r)
-			return
-		}
-		if c.Name == legacySessionCookie {
-			s.setCookie(w, c.Value, row.ExpiresAt)
-		}
-		if now := s.now(); now.Sub(row.LastSeenAt) > touchEvery {
-			exp := now.Add(sessionTTL)
-			if err := s.q.TouchSession(r.Context(), db.TouchSessionParams{TokenHash: hash, ExpiresAt: exp}); err != nil {
-				slog.Warn("touch session", "err", err)
-			} else {
-				s.setCookie(w, c.Value, exp)
+		if token := strings.TrimSpace(r.Header.Get(sessionHeader)); s.cfg.AllowsEmbeddedSessions() && len(token) == sessionTokenLength {
+			p, found, err := s.sessionPrincipal(w, r, token, false)
+			if err != nil {
+				writeError(w, r, err)
+				return
+			}
+			if found {
+				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, p)))
+				return
 			}
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, &principal{user: row.User, tokenHash: hash})))
+		next.ServeHTTP(w, r)
 	})
+}
+
+func (s *Server) sessionPrincipal(w http.ResponseWriter, r *http.Request, token string, legacy bool) (*principal, bool, error) {
+	hash := auth.HashToken(token)
+	row, err := s.q.GetSessionUser(r.Context(), hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	if row.User.SuspendedAt != nil {
+		_ = s.q.DeleteSession(r.Context(), hash)
+		return nil, false, nil
+	}
+	if legacy {
+		s.setCookie(w, token, row.ExpiresAt)
+	}
+	if now := s.now(); now.Sub(row.LastSeenAt) > touchEvery {
+		exp := now.Add(sessionTTL)
+		if err := s.q.TouchSession(r.Context(), db.TouchSessionParams{TokenHash: hash, ExpiresAt: exp}); err != nil {
+			slog.Warn("touch session", "err", err)
+		} else {
+			s.setCookie(w, token, exp)
+		}
+	}
+	return &principal{user: row.User, tokenHash: hash}, true, nil
 }
 
 var errBadKey = &apiError{http.StatusUnauthorized, "bad_api_key", "That API key is not valid."}

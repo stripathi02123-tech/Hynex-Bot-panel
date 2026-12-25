@@ -138,6 +138,35 @@ func TestLoginFlow(t *testing.T) {
 	}
 }
 
+func TestEmbeddedSessionFallback(t *testing.T) {
+	ts, q := testServer(t)
+	createUser(t, q, "admin@example.com", "a-long-password", db.UserRoleAdmin)
+	body := `{"email":"admin@example.com","password":"a-long-password"}`
+	if code, out := do(t, http.DefaultClient, ts, "POST", "/api/v1/auth/login", body); code != 200 || out["sessionToken"] != nil {
+		t.Fatalf("normal login must not expose a token: %d %v", code, out)
+	}
+	code, out := do(t, http.DefaultClient, ts, "POST", "/api/v1/auth/login", body, sessionModeHeader, "embedded")
+	token, _ := out["sessionToken"].(string)
+	if code != 200 || len(token) != 43 || out["role"] != "admin" {
+		t.Fatalf("embedded login: %d %v", code, out)
+	}
+	if code, _ := do(t, http.DefaultClient, ts, "GET", "/api/v1/overview", ""); code != 401 {
+		t.Fatalf("overview without cookie or token: %d", code)
+	}
+	if code, out := do(t, http.DefaultClient, ts, "GET", "/api/v1/me", "", sessionHeader, token); code != 200 || out["email"] != "admin@example.com" {
+		t.Fatalf("header session: %d %v", code, out)
+	}
+	if code, _ := do(t, http.DefaultClient, ts, "GET", "/api/v1/overview", "", sessionHeader, token); code != 200 {
+		t.Fatalf("overview with header session: %d", code)
+	}
+	if code, _ := do(t, http.DefaultClient, ts, "POST", "/api/v1/auth/logout", "", sessionHeader, token); code != 204 {
+		t.Fatalf("header logout: %d", code)
+	}
+	if code, _ := do(t, http.DefaultClient, ts, "GET", "/api/v1/me", "", sessionHeader, token); code != 401 {
+		t.Fatalf("revoked header session: %d", code)
+	}
+}
+
 func TestSessionCookieIsHardened(t *testing.T) {
 	ts, q := testServer(t)
 	createUser(t, q, "a@example.com", "a-long-password", db.UserRoleUser)

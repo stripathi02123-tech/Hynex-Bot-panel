@@ -96,7 +96,14 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	s.loginByEmail.reset(email)
 	s.setCookie(w, token, exp)
-	writeJSON(w, http.StatusOK, toUserJSON(user))
+	out := struct {
+		userJSON
+		SessionToken string `json:"sessionToken,omitempty"`
+	}{userJSON: toUserJSON(user)}
+	if s.cfg.AllowsEmbeddedSessions() && r.Header.Get(sessionModeHeader) == "embedded" {
+		out.SessionToken = token
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
